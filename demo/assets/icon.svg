@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#fbe19b"/>
+      <stop offset="0.5" stop-color="#f2c15a"/>
+      <stop offset="1" stop-color="#c98f2b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.34" r="0.62">
+      <stop offset="0" stop-color="#f2c15a" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#f2c15a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="114" fill="#0b0b16"/>
+  <rect width="512" height="512" rx="114" fill="url(#glow)"/>
+  <g transform="translate(256 256) rotate(-9) scale(0.86) translate(-256 -246)">
+    <rect x="148" y="78" width="216" height="316" rx="20" fill="#151527" stroke="url(#gold)" stroke-width="11"/>
+    <path d="M256 132l22 58 58 22-58 22-22 58-22-58-58-22 58-22z" fill="url(#gold)"/>
+    <rect x="196" y="322" width="120" height="13" rx="6.5" fill="url(#gold)" opacity="0.55"/>
+    <rect x="216" y="350" width="80" height="11" rx="5.5" fill="url(#gold)" opacity="0.3"/>
+  </g>
+</svg>
