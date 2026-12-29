@@ -1,0 +1,184 @@
+/* DuelMarket — API client
+   The app runs in two modes:
+     demo   — no server reachable: everything on this device (GitHub Pages build)
+     server — /api/health answers: real accounts, real listings, real orders
+
+   Every call falls back to demo mode if the server disappears mid-session, so a
+   dropped connection never leaves the UI in a broken half-state.
+*/
+
+const state = {
+  mode: 'demo',
+  user: null,
+  error: null,
+};
+
+export const api = state;
+
+export const isServer = () => state.mode === 'server';
+export const currentUser = () => state.user;
+
+async function call(path, { method = 'GET', body, raw, contentType, timeout = 12000 } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    const res = await fetch(path, {
+      method,
+      credentials: 'include',
+      signal: controller.signal,
+      headers: raw ? { 'content-type': contentType } : body ? { 'content-type': 'application/json' } : {},
+      body: raw ? body : body ? JSON.stringify(body) : undefined,
+    });
+    const text = await res.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = null;
+    }
+    if (!res.ok) {
+      const err = new Error(data?.error || `Request failed (${res.status})`);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Is a DuelMarket server serving this page? */
+export async function detect() {
+  try {
+    const h = await call('/api/health', { timeout: 4000 });
+    if (h?.ok && h.mode === 'server') {
+      state.mode = 'server';
+      await refreshUser();
+      return true;
+    }
+  } catch {
+    /* no server: stay in demo mode */
+  }
+  state.mode = 'demo';
+  state.user = null;
+  return false;
+}
+
+export async function refreshUser(attempt = 0) {
+  if (state.mode !== 'server') return null;
+  try {
+    const { user } = await call('/api/auth/me', { timeout: 10000 });
+    state.user = user;
+    return state.user;
+  } catch (err) {
+    if (err.status === 401) {
+      state.user = null;
+      return null;
+    }
+    // network wobble while the shop is loading: try once more before giving up
+    if (attempt < 1) return refreshUser(attempt + 1);
+    return state.user;
+  }
+}
+
+export async function register({ name, email, password }) {
+  const { user } = await call('/api/auth/register', { method: 'POST', body: { name, email, password } });
+  state.user = user;
+  return user;
+}
+
+export async function login({ email, password }) {
+  const { user } = await call('/api/auth/login', { method: 'POST', body: { email, password } });
+  state.user = user;
+  return user;
+}
+
+export async function logout() {
+  try {
+    await call('/api/auth/logout', { method: 'POST' });
+  } finally {
+    state.user = null;
+  }
+}
+
+export async function resetRequest(email) {
+  return call('/api/auth/reset-request', { method: 'POST', body: { email } });
+}
+
+export async function resetPassword(token, password) {
+  return call('/api/auth/reset', { method: 'POST', body: { token, password } });
+}
+
+export async function saveShop(shopName, shopCity) {
+  const { user } = await call('/api/me/shop', { method: 'POST', body: { shopName, shopCity } });
+  state.user = user;
+  return user;
+}
+
+/* ---------- listings ---------- */
+
+export async function listingsForCard(cardId) {
+  const { listings } = await call(`/api/cards/${encodeURIComponent(cardId)}/listings`, { timeout: 8000 });
+  return listings;
+}
+
+export async function myListings() {
+  return call('/api/listings/mine');
+}
+
+export async function createListing(payload) {
+  const { listing } = await call('/api/listings', { method: 'POST', body: payload });
+  return listing;
+}
+
+export async function updateListing(serverId, patch) {
+  const { listing } = await call(`/api/listings/${serverId}`, { method: 'PATCH', body: patch });
+  return listing;
+}
+
+export async function deleteListing(serverId) {
+  return call(`/api/listings/${serverId}`, { method: 'DELETE' });
+}
+
+export async function uploadPhoto(file) {
+  const type = file.type === 'image/png' ? 'image/png' : file.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+  const buf = await file.arrayBuffer();
+  const { url } = await call('/api/uploads', {
+    method: 'POST',
+    body: buf,
+    raw: true,
+    contentType: type,
+    timeout: 30000,
+  });
+  return url;
+}
+
+/* ---------- orders ---------- */
+
+export async function createOrder({ items, address, shippingId, paymentId }) {
+  const { order } = await call('/api/orders', { method: 'POST', body: { items, address, shippingId, paymentId } });
+  return order;
+}
+
+export async function myOrders() {
+  const { orders } = await call('/api/orders');
+  return orders;
+}
+
+export async function getOrder(id) {
+  const { order } = await call(`/api/orders/${encodeURIComponent(id)}`);
+  return order;
+}
+
+export async function advanceOrder(id, status, tracking) {
+  const { order } = await call(`/api/orders/${encodeURIComponent(id)}/status`, {
+    method: 'POST',
+    body: { status, tracking },
+  });
+  return order;
+}
+
+export async function mySales() {
+  const { sales } = await call('/api/sales');
+  return sales;
+}

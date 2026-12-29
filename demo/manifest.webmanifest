@@ -1,0 +1,18 @@
+{
+  "name": "DuelMarket — Yu-Gi-Oh! Cards",
+  "short_name": "DuelMarket",
+  "description": "Buy and sell Yu-Gi-Oh! cards. Real card data, live market prices in EUR, tracked delivery across Germany.",
+  "start_url": "./index.html#/home",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06060e",
+  "theme_color": "#07070f",
+  "lang": "de-DE",
+  "categories": ["shopping", "games"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

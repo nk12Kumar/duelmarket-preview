@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DuelMarket — Yu-Gi-Oh! card marketplace for Germany</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07070f">
+<meta name="description" content="DuelMarket is a marketplace for physical Yu-Gi-Oh! cards, built for the German market: live card data, real market prices in EUR, seller offers, cart, checkout and parcel tracking.">
+<meta property="og:title" content="DuelMarket — Yu-Gi-Oh! card marketplace">
+<meta property="og:description" content="Browse real cards with live market prices, compare seller offers, check out in four taps and follow your parcel.">
+<meta property="og:image" content="shots/01-home.png">
+<link rel="icon" href="shots/favicon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --ink:#07070f; --ink-2:#0d0d19; --ink-3:#141426; --line:rgba(255,255,255,.09);
+    --text:#f6f4ef; --muted:#a09cb6; --faint:#7f7b95;
+    --gold:#f2c15a; --gold-2:#d9a13a; --violet:#9a7dff; --good:#45d19a;
+    --r:18px;
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --maxw:1080px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--ink);color:var(--text);font-family:var(--font);
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body{line-height:1.55;overflow-x:hidden}
+  img{display:block;max-width:100%}
+  a{color:inherit;text-decoration:none}
+  h1,h2,h3,p{margin:0}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 22px}
+  .eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:700}
+
+  /* nav */
+  .nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);
+    background:rgba(7,7,15,.82);border-bottom:1px solid var(--line)}
+  .nav .wrap{display:flex;align-items:center;gap:18px;height:62px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em;font-size:17px}
+  .brand svg{width:26px;height:26px}
+  .nav .links{display:flex;gap:20px;margin-left:auto;font-size:13.5px;color:var(--muted)}
+  .nav .links a:hover{color:var(--text)}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.06em;
+    text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--gold-line,rgba(242,193,90,.35));
+    color:var(--gold);background:rgba(242,193,90,.1)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;
+    border-radius:14px;font-weight:700;font-size:15px;transition:transform .16s ease,background .16s}
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:linear-gradient(180deg,#f8d478,var(--gold-2));color:#17120a;
+    box-shadow:0 14px 30px -16px rgba(242,193,90,.9)}
+  .btn-ghost{border:1px solid var(--line);color:var(--text);background:var(--ink-3)}
+  .btn-sm{height:38px;font-size:13.5px;padding:0 15px;border-radius:11px}
+  @media(max-width:720px){.nav .links{display:none}}
+
+  /* hero */
+  .hero{position:relative;padding:64px 0 20px;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:-220px -10% auto;height:520px;
+    background:radial-gradient(50% 50% at 50% 50%,rgba(242,193,90,.16),transparent 70%);pointer-events:none}
+  .hero .wrap{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
+  h1{font-size:clamp(34px,4.6vw,56px);line-height:1.04;letter-spacing:-.035em;font-weight:780;text-wrap:balance}
+  h1 em{font-style:normal;color:var(--gold)}
+  .lede{color:var(--muted);font-size:17px;margin-top:18px;max-width:34em}
+  .hero-actions{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+  .meta{display:flex;gap:18px;margin-top:26px;font-size:12.5px;color:var(--faint);flex-wrap:wrap}
+  .meta b{color:var(--text);font-weight:650}
+
+  .phones{position:relative;display:flex;justify-content:center;align-items:center;min-height:520px}
+  .phone{position:absolute;width:228px;border-radius:30px;overflow:hidden;border:1px solid rgba(255,255,255,.14);
+    box-shadow:0 40px 80px -30px rgba(0,0,0,.95),0 0 0 8px #0a0a13;background:#000}
+  .phone img{width:100%;display:block}
+  .phone.p1{transform:rotate(-7deg) translate(-104px,14px) scale(.92);z-index:1;opacity:.92}
+  .phone.p2{transform:rotate(0deg) translate(0,-8px);z-index:3}
+  .phone.p3{transform:rotate(7deg) translate(104px,14px) scale(.92);z-index:1;opacity:.92}
+  @media(max-width:900px){
+    .hero .wrap{grid-template-columns:1fr;gap:10px}
+    .phones{min-height:430px;margin-top:12px}
+    .phone{width:180px}
+    .phone.p1{transform:rotate(-7deg) translate(-76px,10px) scale(.9)}
+    .phone.p3{transform:rotate(7deg) translate(76px,10px) scale(.9)}
+  }
+
+  section{padding:66px 0}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:20px;margin-bottom:24px}
+  h2{font-size:clamp(24px,3vw,34px);letter-spacing:-.03em;font-weight:750}
+  .sub{color:var(--muted);font-size:15px;margin-top:8px;max-width:46em}
+
+  /* screenshot reel */
+  .reel{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .shot{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--ink-2);
+    transition:transform .25s ease,border-color .25s}
+  .shot:hover{transform:translateY(-3px);border-color:rgba(242,193,90,.35)}
+  .shot img{width:100%;display:block}
+  .shot figcaption{font-size:12px;color:var(--muted);padding:10px 12px;border-top:1px solid var(--line)}
+  @media(max-width:820px){.reel{grid-template-columns:repeat(2,1fr)}}
+
+  /* features */
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:860px){.grid3{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);border-radius:var(--r);padding:20px;background:
+    linear-gradient(170deg,var(--ink-3),var(--ink-2))}
+  .card h3{font-size:15.5px;font-weight:700;letter-spacing:-.01em}
+  .card p{color:var(--muted);font-size:13.5px;margin-top:7px}
+  .card ul{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+  .card li{font-size:13.5px;color:var(--text);display:flex;gap:9px;line-height:1.45}
+  .tick{color:var(--good);flex:none;font-weight:800}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;counter-reset:s}
+  @media(max-width:860px){.steps{grid-template-columns:repeat(2,1fr)}}
+  .step{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--ink-2);position:relative}
+  .step::before{counter-increment:s;content:counter(s);position:absolute;top:14px;right:16px;
+    font-size:12px;color:var(--faint);font-weight:700}
+  .step h3{font-size:14.5px;font-weight:680;margin-bottom:6px}
+  .step p{color:var(--muted);font-size:13px}
+
+  /* seller split */
+  .split{display:grid;grid-template-columns:1fr .8fr;gap:34px;align-items:center}
+  @media(max-width:880px){.split{grid-template-columns:1fr}}
+  .split .phone-static{width:min(300px,80%);border-radius:26px;overflow:hidden;border:1px solid var(--line);
+    box-shadow:0 30px 60px -30px #000;margin:0 auto}
+  .split .phone-static img{width:100%}
+
+  /* roadmap */
+  .road{display:grid;gap:12px}
+  .road .row{display:grid;grid-template-columns:130px 1fr auto;gap:16px;align-items:center;
+    padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--ink-2)}
+  .road .row b{font-size:13.5px}
+  .road .row span{color:var(--muted);font-size:13px}
+  .tag{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
+  .tag.done{color:var(--good);background:rgba(69,209,154,.12);border:1px solid rgba(69,209,154,.3)}
+  .tag.next{color:var(--gold);background:rgba(242,193,90,.12);border:1px solid rgba(242,193,90,.3)}
+  .tag.later{color:var(--faint);border:1px solid var(--line)}
+  @media(max-width:700px){.road .row{grid-template-columns:1fr auto}.road .row span{grid-column:1/-1}}
+
+  /* cta */
+  .cta{border:1px solid var(--line);border-radius:24px;padding:38px;text-align:center;
+    background:radial-gradient(120% 120% at 50% 0%,rgba(242,193,90,.16),transparent 60%),var(--ink-2);margin:0 22px}
+  .cta h2{margin-bottom:10px}
+  .cta p{color:var(--muted);font-size:15px;max-width:36em;margin:0 auto 22px}
+
+  footer{border-top:1px solid var(--line);padding:30px 0 44px;margin-top:20px}
+  footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:12px;color:var(--faint)}
+  footer a{color:var(--muted)}
+  footer a:hover{color:var(--text)}
+  .note{font-size:12px;color:var(--faint);margin-top:10px;line-height:1.6}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 512 512" aria-hidden="true">
+        <defs><linearGradient id="g" x1="0" y1="0" x2=".4" y2="1">
+          <stop offset="0" stop-color="#fbe19b"/><stop offset=".5" stop-color="#f2c15a"/><stop offset="1" stop-color="#c98f2b"/>
+        </linearGradient></defs>
+        <rect width="512" height="512" rx="114" fill="#0b0b16"/>
+        <g transform="translate(256 256) rotate(-9) scale(.86) translate(-256 -246)">
+          <rect x="148" y="78" width="216" height="316" rx="20" fill="#151527" stroke="url(#g)" stroke-width="11"/>
+          <path d="M256 132l22 58 58 22-58 22-22 58-22-58-58-22 58-22z" fill="url(#g)"/>
+          <rect x="196" y="322" width="120" height="13" rx="6.5" fill="url(#g)" opacity=".55"/>
+          <rect x="216" y="350" width="80" height="11" rx="5.5" fill="url(#g)" opacity=".3"/>
+        </g>
+      </svg>
+      DuelMarket
+      <span class="pill">Preview</span>
+    </a>
+    <div class="links">
+      <a href="#screens">Screens</a>
+      <a href="#features">Features</a>
+      <a href="#sellers">For sellers</a>
+      <a href="#roadmap">Roadmap</a>
+    </div>
+    <a class="btn btn-primary btn-sm" href="demo/">Open the app</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Yu-Gi-Oh! · Germany · EUR</div>
+      <h1>Cards you can actually <em>order</em>, not just browse.</h1>
+      <p class="lede">
+        A marketplace for physical Yu-Gi-Oh! cards. Every card, set, rarity and market price comes live
+        from the card database; every offer carries its condition, language, edition and stock — so the
+        price you see is the price you pay at checkout.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="demo/">Open the app</a>
+        <a class="btn btn-ghost" href="#screens">See the screens</a>
+      </div>
+      <div class="meta">
+        <span><b>253</b> cards in the shop</span>
+        <span><b>Live</b> market prices</span>
+        <span><b>6</b> order statuses</span>
+        <span><b>iPhone</b> home-screen app</span>
+      </div>
+    </div>
+    <div class="phones">
+      <div class="phone p1"><img src="shots/02-explore.png" alt="Explore screen with card grid"></div>
+      <div class="phone p2"><img src="shots/01-home.png" alt="Home screen with featured card"></div>
+      <div class="phone p3"><img src="shots/03-card.png" alt="Card detail page with seller offers"></div>
+    </div>
+  </div>
+</header>
+
+<section id="screens">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">The flow</div>
+        <h2>From "I want that card" to "it arrived"</h2>
+        <p class="sub">Eight screens, one continuous journey. Everything below is the real app, not a mockup.</p>
+      </div>
+    </div>
+    <div class="reel">
+      <figure class="shot"><img loading="lazy" decoding="async" src="shots/01-home.png" alt="Home"><figcaption>Home — featured cards, price rails</figcaption></figure>
+      <figure class="shot"><img loading="lazy" decoding="async" src="shots/02-explore.png" alt="Explore"><figcaption>Explore — filters, sorting</figcaption></figure>
+      <figure class="shot"><img loading="lazy" decoding="async" src="shots/03-card.png" alt="Card page"><figcaption>Card page — offers per condition</figcaption></figure>
+      <figure class="shot"><img loading="lazy" decoding="async" src="shots/04-cart.png" alt="Cart"><figcaption>Cart — grouped per seller</figcaption></figure>
+      <figure class="shot"><img loading="lazy" decoding="async" src="shots/05-checkout.png" alt="Checkout"><figcaption>Checkout — review and totals</figcaption></figure>
+      <figure class="shot"><img loading="lazy" decoding="async" src="shots/06-order.png" alt="Order tracking"><figcaption>Tracking — six statuses, real events</figcaption></figure>
+      <figure class="shot"><img loading="lazy" decoding="async" src="shots/07-seller.png" alt="Seller dashboard"><figcaption>Seller — listings, stock, sales</figcaption></figure>
+      <figure class="shot"><img loading="lazy" decoding="async" src="shots/08-list-a-card.png" alt="List a card"><figcaption>List a card — photo and condition</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">What it does</div>
+        <h2>Built like a food-delivery app, for a binder full of cards</h2>
+        <p class="sub">Modern shopping expectations — clear prices, quick carts, honest tracking — applied to a
+          collectibles market that still runs on spreadsheets and forum threads.</p>
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="card">
+        <h3>Buying</h3>
+        <ul>
+          <li><span class="tick">✓</span> Search the whole card database, not just what is in stock</li>
+          <li><span class="tick">✓</span> Filter by type, attribute, rarity, set, condition and price</li>
+          <li><span class="tick">✓</span> See every printing with its set code and market reference price</li>
+          <li><span class="tick">✓</span> Compare sellers by condition, language, edition and stock</li>
+          <li><span class="tick">✓</span> Cart with per-seller shipping and free delivery from €50</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Checkout &amp; delivery</h3>
+        <ul>
+          <li><span class="tick">✓</span> Four steps: address, shipping, payment, review</li>
+          <li><span class="tick">✓</span> German postcode validation, saved addresses</li>
+          <li><span class="tick">✓</span> Totals computed on the server, never in the browser</li>
+          <li><span class="tick">✓</span> Stock is reserved and decremented — no overselling</li>
+          <li><span class="tick">✓</span> Tracking number, ETA and every status with a timestamp</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Selling</h3>
+        <ul>
+          <li><span class="tick">✓</span> Pick a card, add a photo of your own copy, set a price</li>
+          <li><span class="tick">✓</span> Condition, language, edition, stock and a note for buyers</li>
+          <li><span class="tick">✓</span> Edit, pause or delete listings; stock shown live</li>
+          <li><span class="tick">✓</span> Sales list with one-tap status updates</li>
+          <li><span class="tick">✓</span> Buyer is notified when you ship, with the tracking number</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">How ordering works</div>
+        <h2>Four steps, no surprises</h2>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>Find the card</h3><p>Search by name or browse an archetype. The card database has every printing.</p></div>
+      <div class="step"><h3>Pick the copy</h3><p>Near Mint from Berlin or Played for half the price — condition, language and edition are always visible.</p></div>
+      <div class="step"><h3>Check out</h3><p>One cart can hold cards from several sellers; shipping is charged once per seller, free from €50.</p></div>
+      <div class="step"><h3>Follow the parcel</h3><p>The seller moves the order forward and adds a tracking number. You see the real status, not a guess.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="sellers">
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow">For sellers</div>
+      <h2 style="margin-top:8px">Your shop, live in about a minute</h2>
+      <p class="sub">
+        No spreadsheet, no CSV gymnastics. Choose the card from the database, photograph the copy you are
+        actually sending, set the price and stock — buyers see it immediately with your condition and language.
+      </p>
+      <ul style="list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px">
+        <li style="display:flex;gap:10px"><span class="tick">✓</span><span>Photo upload for the exact card, up to 6 MB</span></li>
+        <li style="display:flex;gap:10px"><span class="tick">✓</span><span>Stock that cannot be oversold — enforced in the database</span></li>
+        <li style="display:flex;gap:10px"><span class="tick">✓</span><span>Sales list with the buyer's address and one-tap "shipped"</span></li>
+        <li style="display:flex;gap:10px"><span class="tick">✓</span><span>Email copy of every sale, ready to plug into a mail service</span></li>
+      </ul>
+    </div>
+    <div class="phone-static"><img loading="lazy" decoding="async" src="shots/07-seller.png" alt="Seller dashboard with listings and a sale"></div>
+  </div>
+</section>
+
+<section id="roadmap">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <div class="eyebrow">Status</div>
+        <h2>Where the project stands</h2>
+        <p class="sub">This is a working preview, not a finished product. Here is exactly what exists and what does not.</p>
+      </div>
+    </div>
+    <div class="road">
+      <div class="row"><b>Phase 1</b><span>Buyer app: browse, search, card pages, wishlist, cart, checkout, tracking</span><span class="tag done">Done</span></div>
+      <div class="row"><b>Phase 2</b><span>Accounts, real seller listings with photos, server-priced orders, stock control</span><span class="tag done">Done</span></div>
+      <div class="row"><b>Phase 3</b><span>Card payments (Stripe), DHL labels, reviews and seller ratings, push notifications</span><span class="tag next">Next</span></div>
+      <div class="row"><b>Phase 4</b><span>Camera card scanning, collection manager, price alerts, native iOS build</span><span class="tag later">Planned</span></div>
+    </div>
+    <p class="note">
+      In this public preview, seller offers, payment and delivery tracking are simulated so the flow can be
+      tried end to end. Card facts, printings and market reference prices are real, live data.
+    </p>
+  </div>
+</section>
+
+<section>
+  <div class="cta">
+    <div class="eyebrow">Try it</div>
+    <h2 style="margin-top:8px">Open it on your phone</h2>
+    <p>Tap below, then use your browser's <b>Share → Add to Home Screen</b> to keep it as an app. It remembers your cart and wishlist.</p>
+    <a class="btn btn-primary" href="demo/">Open DuelMarket</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      DuelMarket · preview build · 2026 · Germany, prices in EUR
+      <div class="note">
+        Card data and images: YGOPRODeck. Yu-Gi-Oh! is a trademark of Konami — this is an independent
+        concept project, not affiliated with or endorsed by Konami.
+      </div>
+    </div>
+    <div style="text-align:right">
+      <a href="demo/">Live app</a> · <a href="#roadmap">Roadmap</a>
+      <div class="note">Source code is closed for now.</div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

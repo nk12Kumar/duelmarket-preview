@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DuelMarket — Yu-Gi-Oh! Card Marketplace</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#07070f">
+<meta name="description" content="Buy and sell Yu-Gi-Oh! trading cards. Real card data, real market prices in EUR, delivered across Germany.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DuelMarket">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<div id="phone">
+
+  <!-- Ambient background art, fixed behind everything -->
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient-glow a"></span>
+    <span class="ambient-glow b"></span>
+    <span class="ambient-grain"></span>
+  </div>
+
+  <div id="topbar"></div>
+  <main id="view" tabindex="-1"></main>
+
+  <nav id="tabbar" class="tabbar" aria-label="Main">
+    <a class="tab" data-tab="home" href="#/home">
+      <span class="tab-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-9.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      </span><span class="tab-label">Home</span>
+    </a>
+    <a class="tab" data-tab="explore" href="#/explore">
+      <span class="tab-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span><span class="tab-label">Explore</span>
+    </a>
+    <a class="tab" data-tab="wishlist" href="#/wishlist">
+      <span class="tab-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7.2-4.35-7.2-9.1A4.2 4.2 0 0 1 12 8.1a4.2 4.2 0 0 1 7.2 2.8C19.2 15.65 12 20 12 20Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      </span><span class="tab-label">Wishlist</span><span class="tab-badge" data-badge="wishlist" hidden></span>
+    </a>
+    <a class="tab" data-tab="cart" href="#/cart">
+      <span class="tab-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3.5 4h2l2.2 10.2a1.6 1.6 0 0 0 1.6 1.3h8.1a1.6 1.6 0 0 0 1.6-1.2L20.5 7H6.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="19.5" r="1.4" fill="currentColor"/><circle cx="17.5" cy="19.5" r="1.4" fill="currentColor"/></svg>
+      </span><span class="tab-label">Cart</span><span class="tab-badge" data-badge="cart" hidden></span>
+    </a>
+    <a class="tab" data-tab="profile" href="#/profile">
+      <span class="tab-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.5" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 20.5c.9-3.6 3.9-5.5 7.5-5.5s6.6 1.9 7.5 5.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </span><span class="tab-label">Profile</span>
+    </a>
+  </nav>
+
+  <div id="sheet-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+</div>
+<noscript><p style="padding:24px;font-family:system-ui">DuelMarket needs JavaScript to load cards.</p></noscript>
+<script>
+  // If the app modules fail to load (broken cache, offline first visit), show a
+  // readable retry screen instead of a blank page.
+  setTimeout(function () {
+    var v = document.getElementById('view');
+    if (!v || v.innerHTML.trim()) return;
+    v.innerHTML =
+      '<div class="pad" style="padding-top:44px"><div class="empty">' +
+      '<h2 class="empty-title">DuelMarket did not start</h2>' +
+      '<p class="empty-text">Check your internet connection, then try again.</p>' +
+      '<button class="btn btn-primary" onclick="location.reload()">Reload</button>' +
+      '</div></div>';
+  }, 7000);
+</script>
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>
