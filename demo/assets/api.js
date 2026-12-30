@@ -202,6 +202,63 @@ export async function markNotificationsRead(id = null) {
   return call('/api/notifications/read', { method: 'POST', body: id ? { id } : {} });
 }
 
+/* ---------- seller money + shipping ---------- */
+
+export async function sellerPayMethods(sellerId) {
+  return call(`/api/sellers/${sellerId}/pay-methods`);
+}
+
+export async function sellerShipping(sellerId) {
+  const { options } = await call(`/api/sellers/${sellerId}/shipping`);
+  return options;
+}
+
+export async function myPaymentDetails() {
+  const { payment } = await call('/api/seller/payment');
+  return payment;
+}
+
+export async function savePaymentDetails(details) {
+  return call('/api/seller/payment', { method: 'PUT', body: details });
+}
+
+export async function myShippingOptions() {
+  const { options } = await call('/api/seller/shipping');
+  return options;
+}
+
+export async function addShippingOption(option) {
+  const { options } = await call('/api/seller/shipping', { method: 'POST', body: option });
+  return options;
+}
+
+export async function editShippingOption(id, patch) {
+  const { options } = await call(`/api/seller/shipping/${id}`, { method: 'PATCH', body: patch });
+  return options;
+}
+
+export async function removeShippingOption(id) {
+  const { options } = await call(`/api/seller/shipping/${id}`, { method: 'DELETE' });
+  return options;
+}
+
+/* ---------- payment lifecycle ---------- */
+
+export async function markOrderPaid(orderId, reference) {
+  const { order } = await call(`/api/orders/${orderId}/paid`, { method: 'POST', body: { reference } });
+  return order;
+}
+
+export async function confirmOrderPayment(orderId) {
+  const { order } = await call(`/api/orders/${orderId}/confirm-payment`, { method: 'POST', body: {} });
+  return order;
+}
+
+export async function confirmOrderArrived(orderId) {
+  const { order } = await call(`/api/orders/${orderId}/arrived`, { method: 'POST', body: {} });
+  return order;
+}
+
 /* ---------- reviews ---------- */
 
 export async function createReview({ orderId, rating, text }) {
@@ -236,8 +293,9 @@ export async function cartRemove(listingId) {
 
 /* ---------- orders ---------- */
 
-export async function createOrder({ items, address, shippingId, paymentId }) {
-  const { order } = await call('/api/orders', { method: 'POST', body: { items, address, shippingId, paymentId } });
+/* shipping is a map of { sellerId: shippingOptionId } — each seller posts their own parcel */
+export async function createOrder({ items, address, shipping, paymentId }) {
+  const { order } = await call('/api/orders', { method: 'POST', body: { items, address, shipping, paymentId } });
   return order;
 }
 

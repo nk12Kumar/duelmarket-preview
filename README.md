@@ -26,6 +26,8 @@ language, cart, checkout and parcel tracking.
 | ![Profile](shots/12-profile.png) | ![Seller](shots/07-seller.png) |
 | **Profile** — account, addresses, settings | **Seller** — listings, stock, sales |
 | ![Notifications](shots/14-notifications.png) | **Notifications** — "a seller shipped your order", "someone bought your card". Stored on the account, with an email copy written to the server's outbox. |
+| ![Pay the seller](shots/18-pay-seller.png) | **Paying** — after checkout the buyer sees the seller's IBAN (or PayPal address), the exact amount and the order number as the reference. "I have paid" starts the confirmation; the seller confirms when the money lands, then sends the cards. |
+
 | ![Review sheet](shots/16-review-sheet.png) | **Reviews** — after delivery the buyer rates the seller; the average shows on every offer as stars and a count. |
 
 | ![List a card](shots/08-list-a-card.png) | **Selling in about a minute** — pick a card from the database, photograph your own copy, set condition, language, edition, price and stock. Against a server the listing goes live for every buyer; in this public demo it appears on the card page for you. |
@@ -41,6 +43,8 @@ language, cart, checkout and parcel tracking.
   reference price, and every seller offer (condition, edition, language, rarity, stock, rating).
 - Wishlist, cart grouped per seller, quantity steppers capped at real stock, free shipping from €50.
 - Checkout in four steps with validation and an order review; totals computed by the server.
+- Payment by bank transfer or PayPal straight to the seller: IBAN/address, reference number, "I have
+  paid", seller confirmation, then dispatch. Sellers set their own bank details and postage rates.
 - Order tracking through six statuses with the seller's real timestamps and a tracking number.
 
 **Selling**
@@ -76,8 +80,9 @@ language, cart, checkout and parcel tracking.
 rarities and Cardmarket reference prices per printing — live from
 [YGOPRODeck](https://ygoprodeck.com/api-guide/). All cart maths, shipping rules and stock limits.
 
-**Simulated in this public demo:** seller offers, payment (nothing is charged), the tracking timer,
-and the account, which lives in your browser.
+**Simulated in this public demo:** the seller offers, the account (it lives in your browser) and the
+tracking timer. No money moves: the app shows where to send it, but nothing is collected by DuelMarket —
+buyers pay sellers directly, exactly like Cardmarket.
 
 **Not built yet:** card payments (Stripe), carrier labels, German legal pages, German interface
 language.

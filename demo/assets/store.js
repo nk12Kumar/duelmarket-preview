@@ -32,11 +32,27 @@ export const SHIPPING_METHODS = [
   { id: 'express', name: 'Express overnight', note: 'Next working day by 12:00', price: 6.5, days: 1 },
 ];
 
+/* Cardmarket model: the buyer pays the seller directly, we never touch the money */
 export const PAYMENT_METHODS = [
-  { id: 'card', name: 'Card', note: 'Visa •••• 4242', icon: 'card' },
-  { id: 'paypal', name: 'PayPal', note: 'alex.mertens@example.com', icon: 'paypal' },
-  { id: 'sepa', name: 'SEPA direct debit', note: 'DE89 •••• 3000', icon: 'bank' },
-  { id: 'klarna', name: 'Klarna — pay in 30 days', note: 'Available in Phase 3', icon: 'clock', disabled: true },
+  {
+    id: 'bank',
+    name: 'Bank transfer (SEPA)',
+    note: 'You get the seller’s IBAN and send the total with the order number',
+    icon: 'bank',
+  },
+  {
+    id: 'paypal',
+    name: 'PayPal',
+    note: 'You get the seller’s PayPal address and pay from your account',
+    icon: 'paypal',
+  },
+  {
+    id: 'card',
+    name: 'Card',
+    note: 'Card payments arrive once Stripe is connected',
+    icon: 'card',
+    disabled: true,
+  },
 ];
 
 export const ORDER_STATUSES = [

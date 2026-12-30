@@ -70,6 +70,13 @@ import {
   reviewSheet,
   pickReviewStar,
   sendReview,
+  pickCheckoutShipping,
+  markOrderPaidById,
+  markOrderArrivedById,
+  confirmPaymentById,
+  saveSellerPayment,
+  addShippingOption,
+  deleteShippingOption,
 } from './screens-account.js';
 
 /* ---------- routes ---------- */
@@ -656,6 +663,60 @@ async function handle(act, el, e) {
     case 'send-reset': {
       e.preventDefault();
       await sendResetLink();
+      return true;
+    }
+
+    case 'ship-pick': {
+      e.preventDefault();
+      pickCheckoutShipping(el.dataset.seller, el.dataset.value);
+      render({ keepScroll: true });
+      return true;
+    }
+
+    case 'order-paid': {
+      e.preventDefault();
+      el.disabled = true;
+      const ok = await markOrderPaidById(el.dataset.id);
+      if (!ok) el.disabled = false;
+      return true;
+    }
+
+    case 'order-arrived': {
+      e.preventDefault();
+      el.disabled = true;
+      const ok = await markOrderArrivedById(el.dataset.id);
+      if (!ok) el.disabled = false;
+      return true;
+    }
+
+    case 'confirm-sale-payment': {
+      e.preventDefault();
+      el.disabled = true;
+      const ok = await confirmPaymentById(el.dataset.id, async () => {
+        resetSellerCache();
+        render({ keepScroll: true });
+      });
+      if (!ok) el.disabled = false;
+      return true;
+    }
+
+    case 'save-seller-payment': {
+      e.preventDefault();
+      el.disabled = true;
+      const ok = await saveSellerPayment(view);
+      el.disabled = false;
+      return true;
+    }
+
+    case 'add-ship-option': {
+      e.preventDefault();
+      await addShippingOption(view);
+      return true;
+    }
+
+    case 'del-ship-option': {
+      e.preventDefault();
+      await deleteShippingOption(el.dataset.id);
       return true;
     }
 

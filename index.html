@@ -233,7 +233,7 @@
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="demo/">Open the app</a>
-        <a class="btn btn-ghost" href="#screens">See all 15 screens</a>
+        <a class="btn btn-ghost" href="#screens">See all 16 screens</a>
       </div>
       <div class="meta">
         <span><b>253</b> cards in the shop</span>
@@ -253,7 +253,7 @@
 <div class="band">
   <div class="wrap">
     <div><b>253</b><span>cards in the shop</span></div>
-    <div><b>15</b><span>screens</span></div>
+    <div><b>16</b><span>screens</span></div>
     <div><b>6</b><span>order statuses</span></div>
     <div><b>20</b><span>server tests</span></div>
     <div><b>0</b><span>paid services</span></div>
@@ -266,7 +266,7 @@
       <div>
         <div class="eyebrow">The flow</div>
         <h2>From "I want that card" to "it arrived"</h2>
-        <p class="sub">Fifteen screens, one continuous journey. Everything below is the real app, not a mockup —
+        <p class="sub">Sixteen screens, one continuous journey. Everything below is the real app, not a mockup —
           tap any of them to try it yourself.</p>
       </div>
     </div>
@@ -284,6 +284,7 @@
       <figure class="shot"><img loading="lazy" decoding="async" src="shots/12-profile.png" alt="Profile"><figcaption><b>Profile</b> — account, addresses, orders, settings</figcaption></figure>
       <figure class="shot"><img loading="lazy" decoding="async" src="shots/07-seller.png" alt="Seller dashboard"><figcaption><b>Seller</b> — live listings, stock, sales</figcaption></figure>
       <figure class="shot"><img loading="lazy" decoding="async" src="shots/14-notifications.png" alt="Notifications"><figcaption><b>Notifications</b> — sales and shipping updates</figcaption></figure>
+      <figure class="shot"><img loading="lazy" decoding="async" src="shots/18-pay-seller.png" alt="Paying the seller by bank transfer"><figcaption><b>Pay the seller</b> — IBAN, amount and the order number</figcaption></figure>
       <figure class="shot"><img loading="lazy" decoding="async" src="shots/16-review-sheet.png" alt="Rating a seller"><figcaption><b>Review</b> — rate the seller after delivery</figcaption></figure>
     </div>
   </div>
@@ -316,9 +317,11 @@
         <h3>Checkout &amp; delivery</h3>
         <ul>
           <li><span class="tick">✓</span> Four steps: address, shipping, payment, review</li>
+          <li><span class="tick">✓</span> Pay the seller by bank transfer or PayPal — DuelMarket never holds the money</li>
           <li><span class="tick">✓</span> German postcode validation, saved addresses</li>
           <li><span class="tick">✓</span> Totals computed on the server, never in the browser</li>
           <li><span class="tick">✓</span> Stock is reserved and decremented — no overselling</li>
+          <li><span class="tick">✓</span> Seller confirms the money arrived before packing; you confirm when it lands</li>
           <li><span class="tick">✓</span> Tracking number, ETA and every status with a timestamp</li>
           <li><span class="tick">✓</span> Order history with live progress</li>
           <li><span class="tick">✓</span> Notifications for every status change, plus email copies</li>
@@ -442,7 +445,7 @@
         <h3><span class="dot violet"></span> Simulated in this public demo</h3>
         <ul>
           <li><span class="tick">·</span> Seller offers (which shop, price, condition, stock)</li>
-          <li><span class="tick">·</span> Payment — no card is ever charged</li>
+          <li><span class="tick">·</span> Money: the app shows where to send it, nothing is collected</li>
           <li><span class="tick">·</span> Delivery tracking on a timer</li>
           <li><span class="tick">·</span> Your account, which lives in this browser only</li>
         </ul>
@@ -509,7 +512,7 @@
     <div class="road">
       <div class="row"><b>Phase 1</b><span>Buyer app: browse, search, card pages, wishlist, cart, checkout, tracking</span><span class="tag done">Done</span></div>
       <div class="row"><b>Phase 2</b><span>Accounts, real seller listings with photos, server-priced orders, stock control</span><span class="tag done">Done</span></div>
-      <div class="row"><b>Phase 3</b><span>Card payments (Stripe), DHL labels, push notifications — reviews and seller ratings are already in</span><span class="tag next">Next</span></div>
+      <div class="row"><b>Phase 3</b><span>Card payments (Stripe), DHL labels, push notifications — bank transfer, PayPal and seller ratings are already in</span><span class="tag next">Next</span></div>
       <div class="row"><b>Phase 4</b><span>Camera card scanning, collection manager, price alerts, native iOS build</span><span class="tag later">Planned</span></div>
     </div>
     <p class="note">

@@ -253,13 +253,122 @@ export function OrdersScreen() {
   };
 }
 
+
+/** how the buyer pays: the seller's own details, the exact amount and the order number as reference */
+const ibanPretty = (iban) => String(iban || '').replace(/(.{4})/g, '$1 ').trim();
+
+function paymentPanel(order) {
+  const pay = order.payment || {};
+  const payees = pay.payees || [];
+  const isBank = pay.id === 'bank';
+  const paid = !!pay.buyerPaidAt;
+  const confirmed = !!pay.confirmedAt;
+  const row = (label, value) =>
+    `<div class="row between" style="gap:12px;font-size:13.5px;padding:7px 0;border-bottom:1px solid var(--line)">
+       <span style="color:var(--muted);flex:none">${label}</span>
+       <span style="text-align:right;font-weight:650;word-break:break-all;font-variant-numeric:tabular-nums">${value}</span>
+     </div>`;
+  const copy = (value, what) =>
+    `<button class="btn btn-ghost btn-sm" data-act="copy" data-value="${escAttr(value)}" aria-label="Copy ${what}" style="height:30px;padding:0 10px;font-size:12px">Copy</button>`;
+
+  const blocks = payees
+    .map((p) => {
+      const detail = isBank
+        ? p.iban
+          ? `${row('Account holder', esc(p.holder))}${row('IBAN', `${esc(ibanPretty(p.iban))} ${copy(p.iban, 'IBAN')}`)}${
+              p.bic ? row('BIC', esc(p.bic)) : ''
+            }`
+          : `<div class="note">${icon('info')}<div>${esc(p.name)} has not added bank details. Pay by PayPal or message the seller.</div></div>`
+        : p.paypal
+        ? `${row('PayPal address', `${esc(p.paypal)} ${copy(p.paypal, 'PayPal address')}`)}${row('Pay to', esc(p.name))}<div class="note" style="margin-top:8px">${icon('info')}<div>Choose <b>“Friends &amp; Family”</b> only if the seller asks for it — otherwise the seller covers the fee.</div></div>`
+        : `<div class="note">${icon('info')}<div>${esc(p.name)} has not added a PayPal address. Pay by bank transfer instead.</div></div>`;
+      return `<div style="margin-bottom:10px"><div style="font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-bottom:4px">${esc(p.name)}</div>${detail}</div>`;
+    })
+    .join('');
+
+  const amount = `${eur(order.total)}`;
+  const ref = order.id;
+
+  return `
+    <div class="panel" style="margin-top:12px">
+      <div class="panel-title">${confirmed ? 'Payment' : paid ? 'Waiting for the seller' : 'Pay ' + amount}</div>
+      ${
+        confirmed
+          ? `<div class="note" style="margin:0">${icon('check')}<div>Payment confirmed by the seller on ${dateTimeDE(pay.confirmedAt)}.${pay.buyerReference ? ` Reference: ${esc(pay.buyerReference)}.` : ''}</div></div>`
+          : paid
+          ? `<div class="note" style="margin:0">${icon('clock')}<div>You marked this as paid on ${dateTimeDE(pay.buyerPaidAt)}. The seller checks their account and confirms — you get a notification.</div></div>`
+          : `<div style="font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:10px">
+               Send <b style="color:var(--text)">${amount}</b> to the seller${payees.length > 1 ? 's' : ''} below and use <b style="color:var(--text)">${esc(ref)}</b> as the reference, so it can be matched.
+             </div>
+             ${blocks}
+             ${row('Amount', amount)}
+             ${row('Reference', `${esc(ref)} ${copy(ref, 'reference')}`)}
+             <button class="btn btn-primary" data-act="order-paid" data-id="${escAttr(order.id)}" style="width:100%;margin-top:12px">I have paid</button>`
+      }
+    </div>`;
+}
+
+/** after a seller ships: the buyer confirms the cards arrived */
+function arrivalPanel(order) {
+  if (!order.server) return '';
+  const sent = order.status === 'shipped' || order.status === 'transit';
+  if (!sent) return '';
+  return `
+    <div class="panel" style="margin-top:12px">
+      <div class="panel-title">Did the cards arrive?</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:10px">
+        The seller marked this order as sent${order.tracking ? ` (tracking ${esc(order.tracking)})` : ''}. Confirm when the envelope is in your hands — that closes the order and lets you rate the seller.
+      </div>
+      <button class="btn btn-primary" data-act="order-arrived" data-id="${escAttr(order.id)}" style="width:100%">Yes, they arrived</button>
+    </div>`;
+}
+
+const orderFetches = new Set();
+
 export function OrderScreen(route) {
-  const order = orderById(route.param);
-  if (!order) {
+  let order = orderById(route.param);
+
+  // a link from a notification or an email arrives before the order list has synced
+  if (!order && api.isServer() && api.currentUser() && !orderFetches.has(route.param)) {
+    orderFetches.add(route.param);
     return {
       tabs: false,
       topbar: backBar('Order'),
-      body: emptyState({ ic: 'box', title: 'Order not found', text: 'This order is not stored on this device.', action: { href: '#/orders', text: 'All orders' } }),
+      body: `<div class="screen"><div class="pad" style="padding-top:10px">
+        <div class="panel" style="text-align:center;color:var(--muted);font-size:13px">Loading order ${esc(route.param)}…</div>
+      </div></div>`,
+      after: () => {
+        api
+          .getOrder(route.param)
+          .then((fresh) => {
+            adoptServerOrder(fresh);
+            requestRender();
+          })
+          .catch(() => {
+            orderFetches.delete(route.param);
+            requestRender();
+          });
+      },
+    };
+  }
+
+  if (!order) {
+    if (api.isServer() && !api.currentUser()) {
+      return {
+        tabs: false,
+        topbar: backBar('Order'),
+        body: emptyState({
+          ic: 'user',
+          title: 'Sign in to see this order',
+          text: `${route.param} belongs to an account. Sign in and it opens right here.`,
+          action: { href: '#/signin', text: 'Sign in' },
+        }),
+      };
+    }
+    return {
+      tabs: false,
+      topbar: backBar('Order'),
+      body: emptyState({ ic: 'box', title: 'Order not found', text: 'This order does not exist, or it was cancelled.', action: { href: '#/orders', text: 'All orders' } }),
     };
   }
 
@@ -330,6 +439,8 @@ export function OrderScreen(route) {
           </div>
         </div>
 
+        ${isServerOrder ? paymentPanel(order) + arrivalPanel(order) : ''}
+
         <div class="panel" style="margin-top:12px">
           <div class="panel-title">Delivery</div>
           <dl style="margin:0">
@@ -394,6 +505,14 @@ export function OrderScreen(route) {
         <a class="btn btn-secondary" href="#/home" style="margin-top:14px">Continue shopping</a>
       </div>
       <div style="height:24px"></div>
+      ${
+        // the confirmation stays one tap away even when the details are long
+        isServerOrder && order.payment && !order.payment.confirmedAt && !order.payment.buyerPaidAt
+          ? `<div class="actionbar"><button class="btn btn-primary" data-act="order-paid" data-id="${escAttr(
+              order.id
+            )}">I have paid · ${eur(order.total)}</button></div>`
+          : ''
+      }
     </div>`;
 
   return {
@@ -431,17 +550,66 @@ export function OrderScreen(route) {
 const checkoutState = {
   step: 0,
   address: null,
-  shippingId: 'dhl-paket',
-  paymentId: 'card',
-  card: { number: '4242 4242 4242 4242', exp: '12/29', cvc: '123', name: '' },
+  shippingId: 'dhl-paket',            // demo mode only
+  shipping: {},                       // server mode: sellerId -> shipping option id
+  paymentId: 'bank',
   error: '',
 };
 
+/* the seller's own shipping list and the ways they can be paid, cached per checkout */
+const shipCache = { bySeller: new Map(), pay: new Map(), at: 0 };
+const round2 = (n) => Math.round(n * 100) / 100;
+
+/** what this parcel costs: the seller's chosen option, or a fallback while it loads */
+function parcelFor(group) {
+  if (!api.isServer()) {
+    const m = SHIPPING_METHODS.find((x) => x.id === checkoutState.shippingId) || SHIPPING_METHODS[0];
+    return { label: m.name, note: m.note, price: m.price, days: m.days, demo: true };
+  }
+  const options = shipCache.bySeller.get(Number(group.sellerId)) || [];
+  const picked = options.find((o) => o.id === Number(checkoutState.shipping[group.sellerId])) || options[0];
+  if (picked) return { id: picked.id, label: picked.label, note: `${picked.days} working days`, price: picked.price, days: picked.days };
+  return {
+    label: 'Standard post',
+    note: 'the seller charges their own rate',
+    price: group.subtotal >= FREE_SHIPPING ? 0 : SHIPPING_FEE,
+    days: 3,
+  };
+}
+
+/** can every seller in this cart be paid the way the buyer picked? */
+function paymentPossible() {
+  if (checkoutState.paymentId === 'card') return false;
+  return cartTotals().groups.every((g) => {
+    const pay = shipCache.pay.get(Number(g.sellerId));
+    return pay ? !!pay[checkoutState.paymentId] : true; // unknown = do not block
+  });
+}
+
+function paymentWarnings() {
+  const missing = cartTotals().groups.filter((g) => {
+    const pay = shipCache.pay.get(Number(g.sellerId));
+    return pay && !pay[checkoutState.paymentId];
+  });
+  if (!missing.length) return '';
+  const what = checkoutState.paymentId === 'bank' ? 'bank transfer' : 'PayPal';
+  return `<div class="note" style="margin-top:12px">${icon('info')}<div><b>${esc(
+    missing.map((g) => g.sellerName).join(', ')
+  )}</b> has not added ${what} details yet. Switch to the other method, or write to the seller before ordering.</div></div>`;
+}
+
+export function pickCheckoutShipping(sellerId, optionId) {
+  checkoutState.shipping[sellerId] = Number(optionId);
+  return true;
+}
+
 function checkoutTotals() {
   const t = cartTotals();
-  const method = SHIPPING_METHODS.find((m) => m.id === checkoutState.shippingId) || SHIPPING_METHODS[0];
-  const shipCost = t.itemCount ? Math.round((t.shipping + method.price) * 100) / 100 : 0;
-  return { ...t, shipMethod: method, shipCost, grand: Math.round((t.subtotal + shipCost) * 100) / 100 };
+  const parcels = t.groups.map((g) => ({ ...parcelFor(g), group: g }));
+  const shipCost = t.itemCount ? round2(parcels.reduce((sum, p) => sum + p.price, 0)) : 0;
+  const days = parcels.length ? Math.max(...parcels.map((p) => p.days || 3)) : 3;
+  const shipMethod = parcels.length === 1 ? parcels[0] : { name: 'Seller shipping', note: `${parcels.length} parcels` };
+  return { ...t, parcels, shipCost, days, shipMethod, grand: round2(t.subtotal + shipCost) };
 }
 
 export function CheckoutScreen(route) {
@@ -508,7 +676,9 @@ export function CheckoutScreen(route) {
       ${note('We only ship inside Germany, Austria and Switzerland for now.')}
     </div>`;
 
-  const shippingStep = `
+  const shippingStep = (() => {
+    if (!api.isServer()) {
+      return `
     <div class="pad">
       <div style="font-size:20px;font-weight:740;letter-spacing:-.02em;margin-bottom:4px">Shipping method</div>
       <div style="color:var(--muted);font-size:13px;margin-bottom:16px">Every parcel is tracked and insured.</div>
@@ -524,42 +694,78 @@ export function CheckoutScreen(route) {
         </button>`
       ).join('')}
       <div style="margin-top:14px">${note(
-        `Base shipping is ${eur(SHIPPING_FEE)} per seller parcel, free from ${eur(
-          FREE_SHIPPING
-        )} of cards from that seller. The method you pick adds at most ${eur(6.5)}.`
+        `Base shipping is ${eur(SHIPPING_FEE)} per seller parcel, free from ${eur(FREE_SHIPPING)} of cards from that seller.`
       )}</div>
     </div>`;
+    }
+
+    const groups = totals.groups;
+    return `
+    <div class="pad">
+      <div style="font-size:20px;font-weight:740;letter-spacing:-.02em;margin-bottom:4px">Shipping</div>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:14px">Each seller packs and sends their own cards, so every seller has their own postage.</div>
+      ${groups
+        .map((g) => {
+          const options = shipCache.bySeller.get(Number(g.sellerId)) || [];
+          const picked = parcelFor(g);
+          return `
+        <div class="panel" style="margin-bottom:12px">
+          <div class="panel-title">${esc(g.sellerName)} <span style="color:var(--faint);font-weight:500">· ${g.items.reduce((n, l) => n + l.qty, 0)} card${g.items.reduce((n, l) => n + l.qty, 0) === 1 ? '' : 's'}</span></div>
+          ${
+            options.length
+              ? options
+                  .map(
+                    (o) => `
+            <button class="radio-card ${picked.id === o.id ? 'on' : ''}" data-act="ship-pick" data-seller="${g.sellerId}" data-value="${o.id}" style="margin-bottom:8px">
+              <span class="radio-dot"></span>
+              <span class="radio-body">
+                <span class="radio-title">${esc(o.label)}</span>
+                <span class="radio-sub">${o.days} working day${o.days === 1 ? '' : 's'}</span>
+              </span>
+              <span class="radio-price">${eur(o.price)}</span>
+            </button>`
+                  )
+                  .join('')
+              : `<div class="note">${icon('info')}<div>This seller has not set shipping rates yet — standard post at ${eur(picked.price)} applies.</div></div>`
+          }
+        </div>`;
+        })
+        .join('')}
+    </div>`;
+  })();
 
   const paymentStep = `
     <div class="pad">
-      <div style="font-size:20px;font-weight:740;letter-spacing:-.02em;margin-bottom:4px">Payment</div>
-      <div style="color:var(--muted);font-size:13px;margin-bottom:16px">Simulated checkout — no money leaves your account.</div>
+      <div style="font-size:20px;font-weight:740;letter-spacing:-.02em;margin-bottom:4px">How do you want to pay?</div>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:14px">You pay the seller directly, like on Cardmarket. DuelMarket never holds your money.</div>
       ${PAYMENT_METHODS.map(
         (m) => `
-        <button class="radio-card ${checkoutState.paymentId === m.id ? 'on' : ''} ${m.disabled ? '' : ''}" data-act="pay-method" data-value="${m.id}" ${m.disabled ? 'disabled style="opacity:.5"' : ''}>
+        <button class="radio-card ${checkoutState.paymentId === m.id ? 'on' : ''}" data-act="pay-method" data-value="${m.id}" ${m.disabled ? 'disabled style="opacity:.5"' : ''}>
           <span class="radio-dot"></span>
           <span class="radio-body">
             <span class="radio-title">${esc(m.name)}</span>
             <span class="radio-sub">${esc(m.note)}</span>
           </span>
-          ${m.disabled ? badge('Phase 3', 'violet') : ''}
+          ${m.disabled ? badge('Later', 'violet') : ''}
         </button>`
       ).join('')}
-
       ${
-        checkoutState.paymentId === 'card'
+        checkoutState.paymentId !== 'card'
           ? `<div class="panel" style="margin-top:14px">
-              <div class="panel-title">Card details (test data)</div>
-              <div class="field"><label for="ccn">Card number</label><input id="ccn" inputmode="numeric" value="${escAttr(checkoutState.card.number)}"></div>
-              <div class="field-row">
-                <div class="field"><label for="exp">Expiry</label><input id="exp" inputmode="numeric" value="${escAttr(checkoutState.card.exp)}"></div>
-                <div class="field"><label for="cvc">CVC</label><input id="cvc" inputmode="numeric" value="${escAttr(checkoutState.card.cvc)}"></div>
-              </div>
-              <div class="field" style="margin-bottom:0"><label for="ccname">Name on card</label><input id="ccname" value="${escAttr(checkoutState.card.name || (store.account?.name ?? ''))}"></div>
-            </div>
-            <div style="margin-top:10px">${note('These values are placeholders so the flow can be tested. Real cards are never entered in this preview — Stripe Checkout is the Phase 3 path.')}</div>`
+              <div class="panel-title">What happens next</div>
+              <ol style="margin:0;padding-left:18px;font-size:13px;color:var(--muted);line-height:1.7">
+                <li>You place the order and see the seller's ${
+                  checkoutState.paymentId === 'bank' ? 'IBAN and the exact amount' : 'PayPal address and the exact amount'
+                }.</li>
+                <li>You send the money with the order number as the reference.</li>
+                <li>You tap <b>“I have paid”</b>; the seller checks their account and confirms.</li>
+                <li>The seller packs and sends the cards, then marks them as sent.</li>
+                <li>You confirm they arrived and can rate the seller.</li>
+              </ol>
+            </div>`
           : ''
       }
+      ${paymentWarnings()}
     </div>`;
 
   const reviewStep = `
@@ -577,17 +783,22 @@ export function CheckoutScreen(route) {
 
       <div class="panel">
         <div class="panel-title">Shipping</div>
-        <div class="row between" style="font-size:13.5px">
-          <span>${esc(totals.shipMethod.name)} · ${esc(totals.shipMethod.note)}</span><span style="font-weight:700">${eur(totals.shipCost)}</span>
-        </div>
+        ${totals.parcels
+          .map(
+            (p) => `<div class="row between" style="font-size:13.5px;margin-bottom:4px">
+              <span>${esc(p.label)}${totals.parcels.length > 1 ? ` <span style="color:var(--faint)">· ${esc(p.group.sellerName)}</span>` : ''}</span>
+              <span style="font-weight:700">${eur(p.price)}</span>
+            </div>`
+          )
+          .join('')}
         <button class="btn btn-ghost btn-sm" style="margin-top:10px" data-act="go-step" data-step="1">Change</button>
       </div>
 
       <div class="panel">
         <div class="panel-title">Payment</div>
         <div class="row between" style="font-size:13.5px">
-          <span>${esc(PAYMENT_METHODS.find((p) => p.id === checkoutState.paymentId)?.name || 'Card')}</span>
-          <span style="color:var(--good)">Simulated</span>
+          <span>${esc(PAYMENT_METHODS.find((p) => p.id === checkoutState.paymentId)?.name || 'Bank transfer')}</span>
+          <span style="color:var(--gold)">${api.isServer() ? 'You pay the seller' : 'Simulated'}</span>
         </div>
         <button class="btn btn-ghost btn-sm" style="margin-top:10px" data-act="go-step" data-step="2">Change</button>
       </div>
@@ -636,8 +847,66 @@ export function CheckoutScreen(route) {
     tabs: false,
     topbar: backBar('Checkout', `<div style="font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">${eur(totals.grand)}</div>`),
     body,
-    // file input values are read by the action handler before moving on
+    after: () => {
+      if (!api.isServer()) return;
+      if (Date.now() - shipCache.at < 30000) return; // do not refetch on every repaint
+      shipCache.at = Date.now();
+      const groups = cartTotals().groups;
+      Promise.all(
+        groups.map(async (g) => {
+          const [options, pay] = await Promise.all([
+            api.sellerShipping(g.sellerId).catch(() => []),
+            api.sellerPayMethods(g.sellerId).catch(() => null),
+          ]);
+          shipCache.bySeller.set(Number(g.sellerId), options || []);
+          if (pay) shipCache.pay.set(Number(g.sellerId), pay);
+          if (!checkoutState.shipping[g.sellerId] && options && options[0]) {
+            checkoutState.shipping[g.sellerId] = options[0].id;
+          }
+        })
+      ).then(() => requestRender());
+    },
   };
+}
+
+export async function markOrderPaidById(orderId) {
+  try {
+    const fresh = await api.markOrderPaid(orderId, '');
+    adoptServerOrder(fresh);
+    toast('Thanks — the seller will confirm the payment');
+    requestRender();
+    return true;
+  } catch (e) {
+    toast(e.message || 'Could not update the order', { warn: true });
+    return false;
+  }
+}
+
+export async function markOrderArrivedById(orderId) {
+  try {
+    const fresh = await api.confirmOrderArrived(orderId);
+    adoptServerOrder(fresh);
+    toast('Order complete — thanks for confirming');
+    requestRender();
+    return true;
+  } catch (e) {
+    toast(e.message || 'Could not update the order', { warn: true });
+    return false;
+  }
+}
+
+/** seller side: money arrived in the account */
+export async function confirmPaymentById(orderId, after) {
+  try {
+    await api.confirmOrderPayment(orderId);
+    toast('Payment confirmed — you can pack and send now');
+    if (after) await after();
+    requestRender();
+    return true;
+  } catch (e) {
+    toast(e.message || 'Could not confirm the payment', { warn: true });
+    return false;
+  }
 }
 
 export function checkoutStep(dir) {
@@ -662,14 +931,13 @@ function validateStep(step) {
     if (!/^\d{5}$/.test(String(a.zip || '').trim())) return 'A German postcode has 5 digits.';
     if (!a.city?.trim()) return 'Please add a city.';
   }
-  if (step === 1 && !checkoutState.shippingId) return 'Choose a shipping method.';
+  if (step === 1 && !api.isServer() && !checkoutState.shippingId) return 'Choose a shipping method.';
   if (step === 2) {
-    if (!checkoutState.paymentId) return 'Choose a payment method.';
-    if (checkoutState.paymentId === 'card') {
-      const digits = checkoutState.card.number.replace(/\s/g, '');
-      if (digits.length < 15) return 'Card number looks too short.';
-      if (!/^\d{2}\/\d{2}$/.test(checkoutState.card.exp)) return 'Expiry must be MM/YY.';
-      if (!/^\d{3,4}$/.test(checkoutState.card.cvc)) return 'CVC must be 3 or 4 digits.';
+    const method = PAYMENT_METHODS.find((p) => p.id === checkoutState.paymentId);
+    if (!method) return 'Choose a payment method.';
+    if (method.disabled) return `${method.name} is not available yet — pick bank transfer or PayPal.`;
+    if (api.isServer() && !paymentPossible()) {
+      return 'The seller has not added payment details yet. Pick a different payment method or write to them.';
     }
   }
   return '';
@@ -710,10 +978,15 @@ export async function submitOrder() {
       return null;
     }
     try {
+      const shipping = {};
+      for (const g of cartTotals().groups) {
+        const parcel = parcelFor(g);
+        if (parcel.id) shipping[g.sellerId] = parcel.id;
+      }
       const order = await api.createOrder({
         items,
         address: checkoutState.address,
-        shippingId: checkoutState.shippingId,
+        shipping,
         paymentId: checkoutState.paymentId,
       });
       clearCart();
@@ -874,6 +1147,181 @@ export async function submitAuth(root, mode) {
 
   signIn({ name: mode === 'up' ? name : name || email.split('@')[0], email });
   return true;
+}
+
+
+/* ---------- seller: how buyers pay me, and what I charge for postage ---------- */
+
+const moneyState = { payment: null, options: null, at: 0, error: '', saved: false };
+
+export async function loadSellerMoney(force = false) {
+  if (!api.isServer() || !api.currentUser()) return false;
+  if (!force && Date.now() - moneyState.at < 20000) return true;
+  try {
+    const [payment, options] = await Promise.all([api.myPaymentDetails(), api.myShippingOptions()]);
+    moneyState.payment = payment;
+    moneyState.options = options;
+    moneyState.at = Date.now();
+    requestRender();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function SellerMoneyScreen() {
+  if (!api.isServer()) {
+    return {
+      tabs: false,
+      topbar: backBar('Payment & shipping'),
+      body: `<div class="screen"><div class="pad">${emptyState({
+        ic: 'bank',
+        title: 'Only on your own server',
+        text: 'Bank details and postage rates belong to a real seller account. In this preview there is nobody to pay.',
+      })}</div></div>`,
+    };
+  }
+  if (!api.currentUser()) {
+    return {
+      tabs: false,
+      topbar: backBar('Payment & shipping'),
+      body: `<div class="screen"><div class="pad">${emptyState({
+        ic: 'user',
+        title: 'Sign in first',
+        text: 'Your bank details are tied to your seller account.',
+        action: { href: '#/signin', text: 'Sign in' },
+      })}</div></div>`,
+    };
+  }
+
+  const pay = moneyState.payment || { iban: '', bic: '', holder: store.account?.name || '', paypal: '' };
+  const options = moneyState.options || [];
+  const ready = !!(pay.iban || pay.paypal);
+
+  const body = `
+    <div class="screen">
+      <div class="pad" style="padding-top:6px">
+        ${
+          ready
+            ? badge('Buyers can pay you', 'good')
+            : badge('Buyers cannot pay you yet', 'warn')
+        }
+        <div style="font-size:12.5px;color:var(--muted);line-height:1.55;margin-top:10px">
+          Buyers send the money straight to you — by bank transfer or PayPal — and you confirm when it arrives.
+          Nothing is held by DuelMarket.
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <div class="panel-title">Bank transfer</div>
+          <div class="field"><label for="s-holder">Account holder</label><input id="s-holder" value="${escAttr(pay.holder || '')}" autocomplete="name"></div>
+          <div class="field"><label for="s-iban">IBAN</label><input id="s-iban" value="${escAttr(pay.iban || '')}" placeholder="DE89 3704 0044 0532 0130 00" autocapitalize="characters"></div>
+          <div class="field" style="margin-bottom:0"><label for="s-bic">BIC (optional)</label><input id="s-bic" value="${escAttr(pay.bic || '')}" placeholder="COBADEFFXXX" autocapitalize="characters"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">PayPal</div>
+          <div class="field" style="margin-bottom:0"><label for="s-paypal">PayPal address (email)</label><input id="s-paypal" value="${escAttr(pay.paypal || '')}" inputmode="email" placeholder="you@example.com"></div>
+        </div>
+
+        ${moneyState.error ? `<div class="field err">${esc(moneyState.error)}</div>` : ''}
+        ${moneyState.saved ? `<div class="note" style="color:var(--good)">${icon('check')}<div>Saved. Buyers now see these details at checkout.</div></div>` : ''}
+        <button class="btn btn-primary" data-act="save-seller-payment" style="width:100%">Save payment details</button>
+
+        <div class="sec-title" style="margin:26px 0 8px;font-size:15px">What I charge for postage</div>
+        <div style="font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:12px">
+          Buyers pick one of these when they check out. Keep them realistic — a rate that is too high loses the sale.
+        </div>
+        ${
+          options.length
+            ? options
+                .map(
+                  (o) => `
+            <div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line)">
+              <div>
+                <div style="font-size:13.5px;font-weight:650">${esc(o.label)}</div>
+                <div style="font-size:11.5px;color:var(--faint)">${o.days} working day${o.days === 1 ? '' : 's'}</div>
+              </div>
+              <div class="row" style="gap:10px">
+                <span style="font-weight:700;font-variant-numeric:tabular-nums">${eur(o.price)}</span>
+                <button class="btn btn-ghost btn-sm" data-act="del-ship-option" data-id="${o.id}" aria-label="Remove ${escAttr(o.label)}" style="height:30px;width:30px;padding:0">×</button>
+              </div>
+            </div>`
+                )
+                .join('')
+            : `<div class="note">${icon('info')}<div>No rates yet. Add one below — buyers fall back to standard post until you do.</div></div>`
+        }
+
+        <div class="panel" style="margin-top:12px">
+          <div class="panel-title">Add a postage option</div>
+          <div class="field"><label for="ns-label">Name</label><input id="ns-label" placeholder="DHL Päckchen"></div>
+          <div class="field-row">
+            <div class="field"><label for="ns-price">Price €</label><input id="ns-price" inputmode="decimal" placeholder="3,99"></div>
+            <div class="field"><label for="ns-days">Days</label><input id="ns-days" inputmode="numeric" placeholder="3"></div>
+          </div>
+          <button class="btn btn-secondary" data-act="add-ship-option" style="width:100%;margin-top:4px">Add option</button>
+        </div>
+      </div>
+      <div style="height:22px"></div>
+    </div>`;
+
+  return {
+    tabs: false,
+    topbar: backBar('Payment & shipping'),
+    body,
+    after: () => {
+      loadSellerMoney();
+    },
+  };
+}
+
+export async function saveSellerPayment(root) {
+  const iban = root.querySelector('#s-iban')?.value || '';
+  const bic = root.querySelector('#s-bic')?.value || '';
+  const holder = root.querySelector('#s-holder')?.value || '';
+  const paypal = root.querySelector('#s-paypal')?.value || '';
+  moneyState.error = '';
+  moneyState.saved = false;
+  try {
+    await api.savePaymentDetails({ iban, bic, holder, paypal });
+    moneyState.saved = true;
+    moneyState.at = 0;
+    await loadSellerMoney(true);
+    toast('Payment details saved');
+    return true;
+  } catch (e) {
+    moneyState.error = e.message || 'Could not save those details.';
+    requestRender();
+    return false;
+  }
+}
+
+export async function addShippingOption(root) {
+  const label = root.querySelector('#ns-label')?.value || '';
+  const price = (root.querySelector('#ns-price')?.value || '').replace(',', '.');
+  const days = root.querySelector('#ns-days')?.value || '3';
+  try {
+    moneyState.options = await api.addShippingOption({ label, price: Number(price), days: Number(days) });
+    moneyState.at = Date.now();
+    toast('Postage option added');
+    requestRender();
+    return true;
+  } catch (e) {
+    toast(e.message || 'Could not add that option', { warn: true });
+    return false;
+  }
+}
+
+export async function deleteShippingOption(id) {
+  try {
+    moneyState.options = await api.removeShippingOption(Number(id));
+    moneyState.at = Date.now();
+    toast('Option removed', { warn: true });
+    requestRender();
+    return true;
+  } catch (e) {
+    toast(e.message || 'Could not remove that option', { warn: true });
+    return false;
+  }
 }
 
 /* ---------- reviews ---------- */
@@ -1206,7 +1654,7 @@ export function AboutScreen() {
       <div class="pad" style="padding-top:10px">
         <div class="panel">
           <div style="font-size:17px;font-weight:740;letter-spacing:-.02em">DuelMarket · preview build</div>
-          <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Version 0.1 · Phase 1 (functional MVP)</div>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:4px">Version 0.2 · buyer app, seller shop, payment by bank transfer or PayPal</div>
           <div style="font-size:13.5px;line-height:1.6;color:var(--text-2);margin-top:12px">
             A marketplace for physical Yu-Gi-Oh! cards, built for the German market. Browse real cards, compare offers, fill a cart and follow an order — the shopping flow is complete.
           </div>
@@ -1222,27 +1670,41 @@ export function AboutScreen() {
         </div>
 
         <div class="panel">
-          <div class="panel-title">What is simulated</div>
+          <div class="panel-title">What is simulated here</div>
           <ul style="font-size:13.5px;line-height:1.65;color:var(--text-2);display:grid;gap:6px">
             <li>• Seller offers (price, condition, language, stock) are generated demo data.</li>
-            <li>• Payment is simulated — no card is ever charged.</li>
-            <li>• Tracking advances on a timer instead of a DHL feed.</li>
+            <li>• Nobody takes money: a real order waits for your bank transfer or PayPal payment to the seller.</li>
+            <li>• In this preview the tracking timer stands in for the seller.</li>
           </ul>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Paying a seller</div>
+          <div style="font-size:13px;line-height:1.6;color:var(--text-2)">
+            You pay the seller directly, like on Cardmarket: bank transfer with the order number as the
+            reference, or PayPal to the address the seller entered. DuelMarket never holds the money and
+            does not take a commission in this preview.
+          </div>
         </div>
 
         <div class="panel">
           <div class="panel-title">Legal</div>
           <div style="font-size:12.5px;line-height:1.6;color:var(--muted)">
-            Yu-Gi-Oh! is a trademark of Konami. Card images are used for reference via the public card database. A commercial launch needs a licence agreement with Konami and a marketplace seller agreement (Widerrufsrecht, Impressum, Datenschutz).
+            Yu-Gi-Oh! is a trademark of Konami. This is an independent project, not affiliated with or
+            endorsed by Konami. Card names, effect text and images are used to identify the physical cards
+            being sold; seller photographs of their own copies take priority where they exist.<br><br>
+            Rights holder or brand with a complaint about a listing or an image? Write to
+            <b>takedown@duelmarket.local</b> with the card, the listing and what should change. We remove or
+            correct it, and tell you what we did.
           </div>
         </div>
 
         <div class="panel">
           <div class="panel-title">Next phases</div>
           <div style="font-size:13.5px;line-height:1.7;color:var(--text-2)">
-            Phase 2 — seller accounts, real listings, image uploads<br>
-            Phase 3 — Stripe payments, DHL labels, push notifications, reviews<br>
-            Phase 4 — camera card scanning, price comparison, collection manager
+            Done — browsing, cart, checkout, accounts, seller listings with photos, orders, ratings,<br>
+            notifications, bank transfer and PayPal between buyer and seller<br>
+            Next — card payments through Stripe, carrier labels, German interface, collection manager
           </div>
         </div>
 
@@ -1311,7 +1773,8 @@ const STATUS_TEXT = {
   delivered: 'Delivered',
 };
 
-export function SellerScreen() {
+export function SellerScreen(route) {
+  if (route?.param === 'money') return SellerMoneyScreen();
   if (!api.isServer()) return demoSellerScreen();
 
   if (!api.currentUser()) {
@@ -1413,6 +1876,16 @@ export function SellerScreen() {
         }
       </div>
 
+      <div class="pad" style="margin-top:18px">
+        <a class="menu-item" href="#/seller/money" style="border-radius:14px">
+          <span class="menu-ico">${icon('bank')}</span>
+          <span class="menu-label">Payment &amp; postage
+            <span class="menu-sub">Where buyers send the money, and what you charge to post</span>
+          </span>
+          <span class="menu-chev">${icon('chev')}</span>
+        </a>
+      </div>
+
       <div class="pad" style="margin-top:20px">
         <div class="sec-title" style="font-size:15px;margin-bottom:10px">Sales</div>
         ${
@@ -1430,7 +1903,12 @@ export function SellerScreen() {
                   ${badge(STATUS_TEXT[sale.status] || sale.status, sale.status === 'delivered' ? 'good' : 'gold')}
                 </div>
                 ${
-                  sale.status !== 'delivered'
+                  sale.status === 'placed' && !sale.confirmed_at
+                    ? sale.buyer_paid_at
+                      ? `<div style="font-size:12px;color:var(--good);margin-top:8px">The buyer says the money is on its way.</div>
+                         <button class="btn btn-primary btn-sm" style="width:100%;margin-top:8px" data-act="confirm-sale-payment" data-id="${escAttr(sale.id)}">Confirm payment received</button>`
+                      : `<div style="font-size:12px;color:var(--faint);margin-top:8px">Waiting for the buyer to pay ${eur(sale.total_cents / 100)}.</div>`
+                    : sale.status !== 'delivered'
                     ? `<button class="btn btn-secondary btn-sm" style="width:100%;margin-top:10px" data-act="sale-status" data-id="${escAttr(sale.id)}" data-status="${escAttr(sale.status)}">Update shipping status</button>`
                     : ''
                 }
