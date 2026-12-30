@@ -368,6 +368,29 @@ export async function searchRemote(query, signal) {
   }
 }
 
+/**
+ * A link to a card that is not in the local catalogue yet: fetch that one card by id
+ * and merge it, so a shared link never shows "card not found".
+ */
+export async function fetchCardById(id, signal) {
+  const numeric = Number(String(id).replace(/\D/g, ''));
+  if (!numeric) return null;
+  const existing = state.byId.get(numeric);
+  if (existing) return existing;
+
+  try {
+    const json = await getJSON(queryURL({ id: numeric }), { signal, retries: 1 });
+    const card = (json.data || []).map(slimCard).find((c) => c.id === numeric);
+    if (!card) return null;
+    state.cards.push(card);
+    state.byId.set(card.id, card);
+    return card;
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    return null;
+  }
+}
+
 /* ---------- browsing helpers ---------- */
 
 export const CATEGORIES = [

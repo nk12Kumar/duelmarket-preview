@@ -10,6 +10,7 @@ import {
   setNames,
   searchRemote,
   bestOffer,
+  fetchCardById,
 } from './data.js';
 import { api, isServer, listingsForCard } from './api.js';
 import {
@@ -834,8 +835,31 @@ export function forgetRealListings(cardId) {
   else realListings.clear();
 }
 
+const cardFetches = new Set();
+
 export function CardScreen(route) {
   const card = getCard(route.param);
+
+  // a shared link can arrive before the catalogue knows the card: fetch the one card
+  if (!card && !cardFetches.has(String(route.param))) {
+    cardFetches.add(String(route.param));
+    return {
+      tabs: false,
+      topbar: backBar('Card'),
+      body: `<div class="screen"><div class="pad" style="padding-top:10px">
+        <div class="panel" style="text-align:center;color:var(--muted);font-size:13px">Looking up this card…</div>
+      </div></div>`,
+      after: () => {
+        fetchCardById(route.param)
+          .then((found) => {
+            if (found && location.hash.startsWith('#/card/')) requestRender();
+            else cardFetches.delete(String(route.param));
+          })
+          .catch(() => cardFetches.delete(String(route.param)));
+      },
+    };
+  }
+
   if (!card) {
     return {
       tabs: false,
