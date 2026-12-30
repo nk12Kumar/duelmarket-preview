@@ -879,8 +879,10 @@ export function CardScreen(route) {
               <div class="offer-seller">${o.mine ? 'You' : esc(o.seller.name)} ${stars(o.seller.rating)} ${
             o.mine
               ? ''
-              : o.seller.sales
-              ? `<span>· ${o.seller.sales.toLocaleString('de-DE')} sales</span>`
+              : o.seller.rating
+              ? `<span>· ${Number(o.seller.rating).toFixed(1)}${
+                  o.seller.reviews ? ` (${o.seller.reviews})` : ''
+                }${o.seller.sales ? ` · ${o.seller.sales} sale${o.seller.sales === 1 ? '' : 's'}` : ''}</span>`
               : `<span>· new seller</span>`
           }</div>
             </div>
@@ -1112,7 +1114,9 @@ export function CartScreen() {
             .map(
               (g) => `
             <div class="cart-group">
-              <div class="cart-shop">${icon('shop')} ${esc(g.sellerName)} <span style="color:var(--faint);font-weight:500">· ${esc(g.sellerCity)}</span>
+              <div class="cart-shop">${icon('shop')} ${esc(g.sellerName)} ${
+                g.sellerCity ? `<span style="color:var(--faint);font-weight:500">· ${esc(g.sellerCity)}</span>` : ''
+              }
                 <span style="margin-left:auto;font-weight:600;color:${g.shipping ? 'var(--text-2)' : 'var(--good)'}">${g.shipping ? `+ ${eur(g.shipping)} shipping` : 'Free shipping'}</span>
               </div>
               ${g.items

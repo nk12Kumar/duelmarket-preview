@@ -373,6 +373,18 @@ export function OrderScreen(route) {
           <div class="row total"><span>Total</span><span>${eur(order.total)}</span></div>
         </div>
 
+        ${
+          isServerOrder && idx === ORDER_STATUSES.length - 1
+            ? order.reviewed
+              ? `<div class="note" style="margin-top:12px">${icon('check')}<div>You rated this order. Thanks — it shows on the seller's listings.</div></div>`
+              : `<div class="panel" style="margin-top:12px;text-align:center">
+                   <div style="font-size:14px;font-weight:660;margin-bottom:6px">How did this seller do?</div>
+                   <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px;line-height:1.5">Your rating appears on their offers so the next buyer knows what to expect.</div>
+                   <button class="btn btn-primary" data-act="rate-order" data-id="${escAttr(order.id)}">Rate this seller</button>
+                 </div>`
+            : ''
+        }
+
         <div style="margin-top:12px">${
           isServerOrder
             ? note('This order lives on the DuelMarket server. The seller moves it forward — you get the real status, not a timer.')
@@ -862,6 +874,81 @@ export async function submitAuth(root, mode) {
 
   signIn({ name: mode === 'up' ? name : name || email.split('@')[0], email });
   return true;
+}
+
+/* ---------- reviews ---------- */
+
+const reviewDraft = { rating: 0 };
+
+export function reviewSheet(orderId) {
+  reviewDraft.rating = 0;
+  sheet({
+    title: 'Rate this order',
+    body: `
+      <div style="font-size:13.5px;color:var(--muted);line-height:1.5;margin-bottom:14px">
+        How did it go with ${esc(orderId)}? Your review shows on the seller's offers, so it helps the next buyer.
+      </div>
+      <div id="review-stars" style="display:flex;gap:8px;margin-bottom:16px">
+        ${[1, 2, 3, 4, 5]
+          .map(
+            (n) =>
+              `<button data-act="review-star" data-value="${n}" aria-label="${n} star${n === 1 ? '' : 's'}"
+                 style="width:44px;height:44px;border-radius:12px;border:1px solid var(--line);
+                        background:var(--ink-2);display:grid;place-items:center;color:var(--faint)">
+                 ${icon('star')}
+               </button>`
+          )
+          .join('')}
+      </div>
+      <div class="field">
+        <label for="review-text">Anything to add? (optional)</label>
+        <textarea id="review-text" placeholder="Well packed, arrived in three days…"></textarea>
+      </div>
+      <div class="field err" id="review-err" hidden></div>`,
+    foot: `<button class="btn btn-ghost" data-act="close-sheet" style="flex:1">Cancel</button>
+           <button class="btn btn-primary" data-act="send-review" data-id="${escAttr(orderId)}" style="flex:2">Send review</button>`,
+  });
+}
+
+export function pickReviewStar(n) {
+  reviewDraft.rating = Number(n);
+  document.querySelectorAll('[data-act="review-star"]').forEach((b) => {
+    const on = Number(b.dataset.value) <= reviewDraft.rating;
+    b.style.color = on ? 'var(--gold)' : 'var(--faint)';
+    b.style.background = on ? 'var(--gold-soft)' : 'var(--ink-2)';
+    b.style.borderColor = on ? 'var(--gold-line)' : 'var(--line)';
+  });
+}
+
+export async function sendReview(orderId) {
+  const err = document.querySelector('#review-err');
+  const text = document.querySelector('#review-text')?.value.trim() || '';
+  if (!reviewDraft.rating) {
+    if (err) {
+      err.hidden = false;
+      err.textContent = 'Pick a star rating first.';
+    }
+    return false;
+  }
+  try {
+    await api.createReview({ orderId, rating: reviewDraft.rating, text });
+    closeSheet();
+    toast('Thanks — your review is live');
+    api
+      .getOrder(orderId)
+      .then((fresh) => {
+        adoptServerOrder(fresh);
+        if (location.hash.startsWith('#/order/')) requestRender();
+      })
+      .catch(() => {});
+    return true;
+  } catch (e) {
+    if (err) {
+      err.hidden = false;
+      err.textContent = e.message || 'Could not send the review.';
+    }
+    return false;
+  }
 }
 
 /* ---------- notifications ---------- */

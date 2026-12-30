@@ -26,6 +26,8 @@ language, cart, checkout and parcel tracking.
 | ![Profile](shots/12-profile.png) | ![Seller](shots/07-seller.png) |
 | **Profile** — account, addresses, settings | **Seller** — listings, stock, sales |
 | ![Notifications](shots/14-notifications.png) | **Notifications** — "a seller shipped your order", "someone bought your card". Stored on the account, with an email copy written to the server's outbox. |
+| ![Review sheet](shots/16-review-sheet.png) | **Reviews** — after delivery the buyer rates the seller; the average shows on every offer as stars and a count. |
+
 | ![List a card](shots/08-list-a-card.png) | **Selling in about a minute** — pick a card from the database, photograph your own copy, set condition, language, edition, price and stock. Against a server the listing goes live for every buyer; in this public demo it appears on the card page for you. |
 
 ---
@@ -50,7 +52,8 @@ language, cart, checkout and parcel tracking.
 **Accounts**
 - Email + password (scrypt hashed, httpOnly session cookie), single-use password reset.
 - Saved addresses with German postcode validation — the address you check out with is stored on the account.
-- Wishlist that follows the account: save a card on your phone, it is there on the laptop.
+- Wishlist, cart and saved addresses that follow the account: fill a cart on your phone, finish it on the laptop.
+- Seller ratings from real delivered orders, displayed on every offer with review count and sales.
 - Notifications for every order and status change, with an email copy written to the server's outbox.
 
 ---
@@ -76,8 +79,8 @@ rarities and Cardmarket reference prices per printing — live from
 **Simulated in this public demo:** seller offers, payment (nothing is charged), the tracking timer,
 and the account, which lives in your browser.
 
-**Not built yet:** card payments (Stripe), carrier labels, reviews and seller ratings, German legal
-pages, German interface language.
+**Not built yet:** card payments (Stripe), carrier labels, German legal pages, German interface
+language.
 
 ---
 
@@ -87,7 +90,7 @@ pages, German interface language.
 | --- | --- | --- |
 | 1 | Buyer app: browse, search, card pages, wishlist, cart, checkout, tracking | done |
 | 2 | Accounts, real seller listings with photos, server-priced orders, stock control | done |
-| 3 | Stripe payments, DHL labels, reviews, push notifications | next |
+| 3 | Stripe payments, DHL labels, push notifications | next |
 | 4 | Camera card scanning, collection manager, price alerts, native iOS build | planned |
 
 ## How it runs

@@ -18,6 +18,7 @@ import {
   updateListing,
   mergeWishlist,
   replaceAddresses,
+  mergeServerCart,
   eur,
 } from './store.js';
 import { toast, sheet, closeSheet, icon, esc, escAttr, bus } from './ui.js';
@@ -66,6 +67,9 @@ import {
   updateListingAny,
   deleteListingAny,
   resetSellerCache,
+  reviewSheet,
+  pickReviewStar,
+  sendReview,
 } from './screens-account.js';
 
 /* ---------- routes ---------- */
@@ -168,6 +172,26 @@ function render({ keepScroll = false } = {}) {
 
 let accountSyncedFor = null;
 
+/** cart writes go to the account when the offer is a real server listing */
+function accountCartReady(offerId) {
+  return api.isServer() && api.currentUser() && String(offerId).startsWith('srv-');
+}
+
+function pushCartAdd(offerId) {
+  if (!accountCartReady(offerId)) return;
+  const line = store.cart.find((l) => l.offerId === offerId);
+  if (!line) return;
+  api.cartAdd(line.snap.serverId, line.qty).catch(() => {});
+}
+
+function pushCartQty(offerId) {
+  if (!accountCartReady(offerId)) return;
+  const line = store.cart.find((l) => l.offerId === offerId);
+  const serverId = String(offerId).slice(4);
+  const call = line ? api.cartSet(serverId, line.qty) : api.cartRemove(serverId);
+  call.catch(() => {});
+}
+
 function syncAccount() {
   const user = api.currentUser();
   if (!user || accountSyncedFor === user.id) return;
@@ -183,6 +207,15 @@ function syncAccount() {
     .myAddresses()
     .then((list) => {
       if (replaceAddresses(list)) render({ keepScroll: true });
+    })
+    .catch(() => {});
+  api
+    .myCart()
+    .then((items) => {
+      if (mergeServerCart(items)) {
+        paintBadges();
+        render({ keepScroll: true });
+      }
     })
     .catch(() => {});
 }
@@ -318,6 +351,7 @@ async function handle(act, el, e) {
       } else {
         toast(`${res.name} added to cart`);
         if (navigator.vibrate) navigator.vibrate(8);
+        pushCartAdd(offerId);
         render({ keepScroll: true });
       }
       return true;
@@ -344,6 +378,7 @@ async function handle(act, el, e) {
       if (line) setQty(offerId, line.qty + delta);
       else if (delta > 0) addToCart(offerId, 1);
       paintBadges();
+      pushCartQty(offerId);
       render({ keepScroll: true });
       return true;
     }
@@ -356,6 +391,7 @@ async function handle(act, el, e) {
       if (!line) return true;
       setQty(offerId, line.qty + delta);
       paintBadges();
+      pushCartQty(offerId);
       render({ keepScroll: true });
       return true;
     }
@@ -364,6 +400,7 @@ async function handle(act, el, e) {
       e.preventDefault();
       removeLine(el.dataset.offer);
       paintBadges();
+      pushCartQty(el.dataset.offer);
       render({ keepScroll: true });
       toast('Removed from cart', { warn: true });
       return true;
@@ -619,6 +656,26 @@ async function handle(act, el, e) {
     case 'send-reset': {
       e.preventDefault();
       await sendResetLink();
+      return true;
+    }
+
+    case 'rate-order': {
+      e.preventDefault();
+      reviewSheet(el.dataset.id);
+      return true;
+    }
+
+    case 'review-star': {
+      e.preventDefault();
+      pickReviewStar(el.dataset.value);
+      return true;
+    }
+
+    case 'send-review': {
+      e.preventDefault();
+      el.disabled = true;
+      const ok = await sendReview(el.dataset.id);
+      if (!ok) el.disabled = false;
       return true;
     }
 

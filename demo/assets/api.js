@@ -202,6 +202,38 @@ export async function markNotificationsRead(id = null) {
   return call('/api/notifications/read', { method: 'POST', body: id ? { id } : {} });
 }
 
+/* ---------- reviews ---------- */
+
+export async function createReview({ orderId, rating, text }) {
+  return call('/api/reviews', { method: 'POST', body: { orderId, rating, text } });
+}
+
+export async function sellerReviews(sellerId) {
+  return call(`/api/reviews/seller/${sellerId}`);
+}
+
+/* ---------- cart on the account ---------- */
+
+export async function myCart() {
+  const { items } = await call('/api/cart');
+  return items;
+}
+
+export async function cartAdd(listingId, qty) {
+  const { items } = await call('/api/cart', { method: 'POST', body: { listingId, qty } });
+  return items;
+}
+
+export async function cartSet(listingId, qty) {
+  const { items } = await call(`/api/cart/${listingId}`, { method: 'PATCH', body: { qty } });
+  return items;
+}
+
+export async function cartRemove(listingId) {
+  const { items } = await call(`/api/cart/${listingId}`, { method: 'DELETE' });
+  return items;
+}
+
 /* ---------- orders ---------- */
 
 export async function createOrder({ items, address, shippingId, paymentId }) {

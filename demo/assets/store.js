@@ -167,6 +167,30 @@ function snapFor(offer) {
 
 /* ---------- cart ---------- */
 
+/** merge the account's cart into this device's cart (union, highest quantity wins) */
+export function mergeServerCart(items = []) {
+  if (!items.length) return false;
+  let changed = false;
+  for (const item of items) {
+    const offer = item.listing;
+    if (!offer || offer.mine) continue;
+    rememberOffers([offer]);
+    const existing = store.cart.find((l) => l.offerId === offer.id);
+    if (existing) {
+      const qty = Math.max(existing.qty, item.qty);
+      if (qty !== existing.qty) {
+        existing.qty = qty;
+        changed = true;
+      }
+    } else {
+      store.cart.push({ cardId: offer.cardId, offerId: offer.id, qty: item.qty, snap: snapFor(offer) });
+      changed = true;
+    }
+  }
+  if (changed) emit();
+  return changed;
+}
+
 export function addToCart(offerId, qty = 1) {
   const offer = resolveOffer(offerId);
   if (!offer) return { ok: false, reason: 'This offer is no longer available.' };
