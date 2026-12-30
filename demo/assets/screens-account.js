@@ -24,6 +24,7 @@ import {
   signOut,
   addListing,
   removeListing,
+  mergeWishlist,
   updateListing,
   myOffers,
   allOffers,
@@ -34,6 +35,7 @@ import {
   relTime,
   adoptServerOrder,
   replaceOrders,
+  replaceAddresses,
   FREE_SHIPPING,
   SHIPPING_FEE,
 } from './store.js';
@@ -152,6 +154,16 @@ export function ProfileScreen() {
       }
 
       <div class="menu" style="margin-top:18px">
+        ${
+          api.isServer()
+            ? menuRow(
+                'bell',
+                'Notifications',
+                notifState.unread ? `${notifState.unread} unread` : 'Order updates and sales',
+                '#/notifications'
+              )
+            : ''
+        }
         ${menuRow('box', 'My orders', 'Tracking, receipts and past purchases', '#/orders')}
         ${menuRow('pin', 'Delivery addresses', `${store.addresses.length} saved`, '#/addresses')}
         ${menuRow('tag', 'Seller dashboard', 'List your own cards for sale', '#/seller')}
@@ -172,6 +184,7 @@ export function ProfileScreen() {
     body,
     after: () => {
       if (account) syncOrders().then((ok) => ok && requestRender());
+      if (account && api.isServer()) refreshUnread();
     },
   };
 }
@@ -695,6 +708,12 @@ export async function submitOrder() {
       adoptServerOrder(order);
       checkoutState.step = 0;
       checkoutState.error = '';
+      // keep the delivery address on the account so it is there next time
+      const { id: _ignored, ...addr } = checkoutState.address;
+      api
+        .createAddress(addr)
+        .then((list) => replaceAddresses(list))
+        .catch(() => {});
       return order;
     } catch (e) {
       checkoutState.error = e.message || 'The order could not be placed.';
@@ -845,6 +864,115 @@ export async function submitAuth(root, mode) {
   return true;
 }
 
+/* ---------- notifications ---------- */
+
+const notifState = { list: null, unread: 0, at: 0 };
+
+async function loadNotifications() {
+  if (!api.isServer() || !api.currentUser()) return false;
+  try {
+    const { notifications, unread } = await api.myNotifications();
+    notifState.list = notifications;
+    notifState.unread = unread;
+    notifState.at = Date.now();
+    return true;
+  } catch {
+    notifState.list = notifState.list || [];
+    return false;
+  }
+}
+
+export const unreadNotifications = () => (api.isServer() ? notifState.unread : 0);
+
+const NOTIF_ICON = { sale: 'tag', status: 'truck', system: 'bell' };
+
+export function NotificationsScreen() {
+  if (!api.isServer()) {
+    return {
+      tabs: false,
+      topbar: backBar('Notifications'),
+      body: `<div class="screen"><div class="pad" style="padding-top:8px">${emptyState({
+        ic: 'bell',
+        title: 'Notifications need the server',
+        text: 'In this preview nothing is sent to you. Against a DuelMarket server you get a message here when a seller ships your order or when someone buys your card.',
+      })}</div></div>`,
+    };
+  }
+
+  if (!api.currentUser()) {
+    return {
+      tabs: false,
+      topbar: backBar('Notifications'),
+      body: `<div class="screen"><div class="pad" style="padding-top:8px">${emptyState({
+        ic: 'user',
+        title: 'Sign in to see notifications',
+        text: 'Messages belong to your account, so you need to be signed in.',
+        action: { href: '#/signin', text: 'Sign in' },
+      })}</div></div>`,
+    };
+  }
+
+  const list = notifState.list;
+  const body = `
+    <div class="screen">
+      <div class="pad" style="padding-top:6px">
+        ${
+          list === null
+            ? `<div class="panel" style="text-align:center;color:var(--muted);font-size:13px">Loading…</div>`
+            : list.length
+            ? list
+                .map(
+                  (n) => `
+              <a class="order-card" href="${escAttr(n.link || '#/profile')}" style="${n.read ? 'opacity:.72' : ''}">
+                <div class="row" style="align-items:flex-start;gap:12px">
+                  <span class="menu-ico" style="flex:none">${icon(NOTIF_ICON[n.kind] || 'bell')}</span>
+                  <span class="grow">
+                    <span style="display:block;font-size:13.5px;line-height:1.45;color:var(--text)">${esc(n.text)}</span>
+                    <span style="display:block;font-size:11.5px;color:var(--faint);margin-top:4px">${relTime(n.at)}</span>
+                  </span>
+                  ${n.read ? '' : `<span style="width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none;margin-top:6px"></span>`}
+                </div>
+              </a>`
+                )
+                .join('')
+            : `<div class="panel" style="text-align:center;padding:26px 18px">
+                 <div style="font-size:14px;font-weight:660">Nothing yet</div>
+                 <div style="font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.5">When an order is placed, shipped or delivered, the message lands here.</div>
+               </div>`
+        }
+        <div style="margin-top:14px">${note('Messages are kept on the server with your account. Email copies are written to data/outbox on the server until a mail service is connected.')}</div>
+      </div>
+      <div style="height:20px"></div>
+    </div>`;
+
+  return {
+    tabs: false,
+    topbar: backBar('Notifications'),
+    body,
+    after: () => {
+      const stale = Date.now() - notifState.at > 8000;
+      loadNotifications().then((ok) => {
+        if (!ok) return;
+        if (location.hash.startsWith('#/notifications')) requestRender();
+        api.markNotificationsRead().then(() => {
+          notifState.unread = 0;
+          notifState.list = (notifState.list || []).map((n) => ({ ...n, read: true }));
+        }).catch(() => {});
+      });
+      return stale;
+    },
+  };
+}
+
+/** profile menu badge: fetch the unread count when the profile opens */
+export function refreshUnread() {
+  if (!api.isServer() || !api.currentUser()) return Promise.resolve(0);
+  return loadNotifications().then(() => {
+    requestRender();
+    return notifState.unread;
+  });
+}
+
 /* ---------- addresses ---------- */
 
 export function AddressesScreen() {
@@ -872,7 +1000,20 @@ export function AddressesScreen() {
       </div>
       <div style="height:20px"></div>
     </div>`;
-  return { tabs: false, topbar: backBar('Delivery addresses'), body };
+  return {
+    tabs: false,
+    topbar: backBar('Delivery addresses'),
+    body,
+    after: () => {
+      if (!api.isServer() || !api.currentUser()) return;
+      api
+        .myAddresses()
+        .then((list) => {
+          if (replaceAddresses(list) && location.hash.startsWith('#/addresses')) requestRender();
+        })
+        .catch(() => {});
+    },
+  };
 }
 
 export function addressSheet(id) {
@@ -926,6 +1067,17 @@ export function submitAddress(root, id) {
   saveAddress({ ...data, id: id || undefined });
   closeSheet();
   toast('Address saved');
+
+  if (api.isServer() && api.currentUser()) {
+    const payload = { ...data, id: undefined };
+    const push = /^\d+$/.test(String(id)) ? api.updateAddress(id, payload) : api.createAddress(payload);
+    push
+      .then((list) => {
+        replaceAddresses(list);
+        if (location.hash.startsWith('#/addresses')) requestRender();
+      })
+      .catch(() => toast('Saved on this device; the server did not take it', { warn: true }));
+  }
   return true;
 }
 

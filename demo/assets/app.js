@@ -16,6 +16,8 @@ import {
   signOut,
   removeListing,
   updateListing,
+  mergeWishlist,
+  replaceAddresses,
   eur,
 } from './store.js';
 import { toast, sheet, closeSheet, icon, esc, escAttr, bus } from './ui.js';
@@ -39,6 +41,7 @@ import {
   ProfileScreen,
   OrdersScreen,
   OrderScreen,
+  NotificationsScreen,
   CheckoutScreen,
   checkoutStep,
   captureCheckoutForm,
@@ -77,6 +80,7 @@ const SCREENS = {
   profile: ProfileScreen,
   orders: OrdersScreen,
   order: OrderScreen,
+  notifications: NotificationsScreen,
   checkout: CheckoutScreen,
   signin: SignInScreen,
   addresses: AddressesScreen,
@@ -160,6 +164,27 @@ function render({ keepScroll = false } = {}) {
   paintBadges();
   closeSheet(true);
   out.after?.(view);
+}
+
+let accountSyncedFor = null;
+
+function syncAccount() {
+  const user = api.currentUser();
+  if (!user || accountSyncedFor === user.id) return;
+  accountSyncedFor = user.id;
+  api
+    .myWishlist()
+    .then((ids) => {
+      mergeWishlist(ids);
+      paintBadges();
+    })
+    .catch(() => {});
+  api
+    .myAddresses()
+    .then((list) => {
+      if (replaceAddresses(list)) render({ keepScroll: true });
+    })
+    .catch(() => {});
 }
 
 function markTabs(name) {
@@ -274,6 +299,11 @@ async function handle(act, el, e) {
       syncHearts(id);
       paintBadges();
       toast(added ? 'Saved to wishlist' : 'Removed from wishlist', { warn: !added });
+      if (api.isServer() && api.currentUser()) {
+        (added ? api.wishlistAdd(id) : api.wishlistRemove(id)).catch(() => {
+          toast('Wishlist could not reach the server', { warn: true });
+        });
+      }
       return true;
     }
 
@@ -580,6 +610,7 @@ async function handle(act, el, e) {
       el.textContent = mode === 'up' ? 'Create account' : 'Sign in';
       if (ok) {
         toast(mode === 'up' ? 'Account created' : 'Welcome back');
+        syncAccount();
         go('#/profile');
       }
       return true;
@@ -619,6 +650,7 @@ async function handle(act, el, e) {
           /* offline: still clear the local mirror */
         }
         signOut();
+        accountSyncedFor = null;
         resetSellerCache();
         render();
         toast('Signed out');
@@ -778,6 +810,7 @@ export function boot() {
     if (serverUp && api.currentUser() && !store.account) {
       store.account = { name: api.currentUser().name, email: api.currentUser().email, joined: Date.now(), server: true };
     }
+    if (serverUp && api.currentUser()) syncAccount();
     render({ keepScroll: true });
   });
 
@@ -788,7 +821,12 @@ export function boot() {
   }).then(() => {
     render({ keepScroll: true });
     // the first session check can lose a race with the catalogue burst; confirm once more
-    if (api.isServer()) api.refreshUser().then(() => render({ keepScroll: true }));
+    if (api.isServer()) {
+      api.refreshUser().then((user) => {
+        if (user) syncAccount();
+        render({ keepScroll: true });
+      });
+    }
   });
 
   // demo order tracking advances on a timer: refresh the screens that show it

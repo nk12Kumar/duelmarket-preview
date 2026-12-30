@@ -25,6 +25,7 @@ language, cart, checkout and parcel tracking.
 | **Tracking** — real events, tracking number, ETA | **Orders** — history with progress |
 | ![Profile](shots/12-profile.png) | ![Seller](shots/07-seller.png) |
 | **Profile** — account, addresses, settings | **Seller** — listings, stock, sales |
+| ![Notifications](shots/14-notifications.png) | **Notifications** — "a seller shipped your order", "someone bought your card". Stored on the account, with an email copy written to the server's outbox. |
 | ![List a card](shots/08-list-a-card.png) | **Selling in about a minute** — pick a card from the database, photograph your own copy, set condition, language, edition, price and stock. Against a server the listing goes live for every buyer; in this public demo it appears on the card page for you. |
 
 ---
@@ -48,7 +49,9 @@ language, cart, checkout and parcel tracking.
 
 **Accounts**
 - Email + password (scrypt hashed, httpOnly session cookie), single-use password reset.
-- Saved addresses with German postcode validation, wishlist, notifications.
+- Saved addresses with German postcode validation — the address you check out with is stored on the account.
+- Wishlist that follows the account: save a card on your phone, it is there on the laptop.
+- Notifications for every order and status change, with an email copy written to the server's outbox.
 
 ---
 

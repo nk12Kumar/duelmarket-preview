@@ -257,6 +257,34 @@ export function toggleWishlist(cardId) {
 }
 export const inWishlist = (id) => store.wishlist.includes(Number(id));
 
+/** wishlist from the account: union with what is already on this device */
+export function mergeWishlist(cardIds = []) {
+  const set = new Set([...store.wishlist, ...cardIds.map(Number).filter(Boolean)]);
+  const next = [...set];
+  const changed = next.length !== store.wishlist.length;
+  store.wishlist = next;
+  if (changed) emit();
+  return changed;
+}
+
+/** replace the device address book with the account's one */
+export function replaceAddresses(list = []) {
+  if (!list.length) return false;
+  store.addresses = list.map((a) => ({
+    id: String(a.id),
+    label: a.label || 'Home',
+    firstName: a.firstName || '',
+    lastName: a.lastName || '',
+    street: a.street || '',
+    zip: a.zip || '',
+    city: a.city || '',
+    country: a.country || 'Deutschland',
+    phone: a.phone || '',
+  }));
+  emit();
+  return true;
+}
+
 /* ---------- account ---------- */
 
 export function signIn({ name, email }) {

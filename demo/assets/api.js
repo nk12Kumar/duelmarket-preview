@@ -153,6 +153,55 @@ export async function uploadPhoto(file) {
   return url;
 }
 
+/* ---------- wishlist ---------- */
+
+export async function myWishlist() {
+  const { cardIds } = await call('/api/wishlist');
+  return cardIds;
+}
+
+export async function wishlistAdd(cardId) {
+  const { cardIds } = await call('/api/wishlist', { method: 'POST', body: { cardId: Number(cardId) } });
+  return cardIds;
+}
+
+export async function wishlistRemove(cardId) {
+  const { cardIds } = await call(`/api/wishlist/${Number(cardId)}`, { method: 'DELETE' });
+  return cardIds;
+}
+
+/* ---------- saved addresses ---------- */
+
+export async function myAddresses() {
+  const { addresses } = await call('/api/addresses');
+  return addresses;
+}
+
+export async function createAddress(address) {
+  const { addresses } = await call('/api/addresses', { method: 'POST', body: address });
+  return addresses;
+}
+
+export async function updateAddress(id, address) {
+  const { addresses } = await call(`/api/addresses/${id}`, { method: 'PATCH', body: address });
+  return addresses;
+}
+
+export async function deleteAddress(id) {
+  const { addresses } = await call(`/api/addresses/${id}`, { method: 'DELETE' });
+  return addresses;
+}
+
+/* ---------- notifications ---------- */
+
+export async function myNotifications() {
+  return call('/api/notifications');
+}
+
+export async function markNotificationsRead(id = null) {
+  return call('/api/notifications/read', { method: 'POST', body: id ? { id } : {} });
+}
+
 /* ---------- orders ---------- */
 
 export async function createOrder({ items, address, shippingId, paymentId }) {
