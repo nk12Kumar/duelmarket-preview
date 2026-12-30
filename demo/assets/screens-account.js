@@ -1150,6 +1150,89 @@ export async function submitAuth(root, mode) {
 }
 
 
+
+/* ---------- the screen behind a password reset link ---------- */
+
+export function ResetScreen(route) {
+  if (!api.isServer()) {
+    return {
+      tabs: false,
+      topbar: backBar('New password'),
+      body: `<div class="screen"><div class="pad" style="padding-top:8px">${emptyState({
+        ic: 'lock',
+        title: 'Reset needs the account server',
+        text: 'In this preview your account lives in this browser, so there is no password to reset.',
+        action: { href: '#/signin', text: 'Back to sign in' },
+      })}</div></div>`,
+    };
+  }
+
+  const token = String(route.query?.token || '').trim();
+  if (!token) {
+    return {
+      tabs: false,
+      topbar: backBar('New password'),
+      body: `<div class="screen"><div class="pad" style="padding-top:8px">${emptyState({
+        ic: 'lock',
+        title: 'This link is incomplete',
+        text: 'The reset link must carry its token. Request a fresh one from the sign-in screen — links expire after one hour and work only once.',
+        action: { href: '#/signin', text: 'Request a new link' },
+      })}</div></div>`,
+    };
+  }
+
+  const body = `
+    <div class="screen">
+      <div class="pad" style="padding-top:8px">
+        <div style="font-size:22px;font-weight:760;letter-spacing:-.025em">Choose a new password</div>
+        <div style="color:var(--muted);font-size:13.5px;margin-top:6px;line-height:1.5">
+          This link works once. After saving, sign in with the new password.
+        </div>
+        <form id="reset-form" novalidate style="margin-top:18px">
+          <div class="field">
+            <label for="rp1">New password</label>
+            <input id="rp1" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+          </div>
+          <div class="field">
+            <label for="rp2">Repeat password</label>
+            <input id="rp2" type="password" autocomplete="new-password" placeholder="Same again">
+          </div>
+        </form>
+        <div class="field err" id="reset-err" hidden></div>
+      </div>
+      <div class="actionbar">
+        <button class="btn btn-primary" data-act="save-reset" data-token="${escAttr(token)}">Save new password</button>
+      </div>
+    </div>`;
+
+  return { tabs: false, topbar: backBar('New password'), body };
+}
+
+export async function saveNewPassword(view) {
+  const token = view.querySelector('[data-act="save-reset"]')?.dataset.token || '';
+  const p1 = view.querySelector('#rp1')?.value || '';
+  const p2 = view.querySelector('#rp2')?.value || '';
+  const err = view.querySelector('#reset-err');
+  const fail = (msg) => {
+    if (err) {
+      err.hidden = false;
+      err.textContent = msg;
+    }
+    return false;
+  };
+  if (p1.length < 8) return fail('Use at least 8 characters.');
+  if (p1 !== p2) return fail('The two passwords do not match.');
+  try {
+    await api.resetPassword(token, p1);
+    toast('Password changed — sign in with the new one');
+    // leave the single-use token out of the URL
+    location.hash = '#/signin';
+    return true;
+  } catch (e) {
+    return fail(e.message || 'That link is no longer valid. Request a new one.');
+  }
+}
+
 /* ---------- seller: how buyers pay me, and what I charge for postage ---------- */
 
 const moneyState = { payment: null, options: null, at: 0, error: '', saved: false };

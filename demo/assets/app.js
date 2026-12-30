@@ -75,6 +75,8 @@ import {
   markOrderArrivedById,
   confirmPaymentById,
   saveSellerPayment,
+  saveNewPassword,
+  ResetScreen,
   addShippingOption,
   deleteShippingOption,
 } from './screens-account.js';
@@ -94,6 +96,7 @@ const SCREENS = {
   notifications: NotificationsScreen,
   checkout: CheckoutScreen,
   signin: SignInScreen,
+  reset: ResetScreen,
   addresses: AddressesScreen,
   settings: SettingsScreen,
   about: AboutScreen,
@@ -140,7 +143,21 @@ function render({ keepScroll = false } = {}) {
     return;
   }
   const route = parseHash();
-  const screen = SCREENS[route.name] || HomeScreen;
+  const screen = SCREENS[route.name];
+  if (!screen) {
+    // an unknown or stale link must say so instead of quietly showing the shop
+    document.getElementById('topbar').innerHTML = `<div class="bar plain"><a class="icon-btn ghost" href="#/home" aria-label="Home">${icon('back')}</a><div class="grow">Page not found</div></div>`;
+    document.getElementById('view').innerHTML = `<div class="screen"><div class="pad" style="padding-top:10px">
+      <div class="panel" style="text-align:center;padding:26px 18px">
+        <div style="font-size:34px;margin-bottom:8px">🃏</div>
+        <div style="font-size:16px;font-weight:700">There is nothing at #/${esc(route.name)}</div>
+        <div style="color:var(--muted);font-size:13px;margin-top:6px;line-height:1.5">The link may be old, or mistyped. The shop is one tap away.</div>
+        <a class="btn btn-primary" href="#/home" style="margin-top:14px">Back to home</a>
+      </div>
+    </div></div>`;
+    document.getElementById('tabbar').hidden = true;
+    return;
+  }
   const view = document.getElementById('view');
   const bar = document.getElementById('topbar');
   const tabsEl = document.getElementById('tabbar');
@@ -663,6 +680,14 @@ async function handle(act, el, e) {
     case 'send-reset': {
       e.preventDefault();
       await sendResetLink();
+      return true;
+    }
+
+    case 'save-reset': {
+      e.preventDefault();
+      el.disabled = true;
+      const ok = await saveNewPassword(view);
+      if (!ok) el.disabled = false;
       return true;
     }
 

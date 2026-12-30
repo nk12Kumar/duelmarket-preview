@@ -666,7 +666,7 @@ export function SearchScreen(route) {
         <button class="icon-btn ghost" data-act="back" aria-label="Back">${icon('back')}</button>
         <div class="search-field">
           ${icon('search')}
-          <input id="q" type="search" placeholder="Card name, e.g. Blue-Eyes" value="${escAttr(q)}"
+          <input id="q" aria-label="Search cards" type="search" placeholder="Card name, e.g. Blue-Eyes" value="${escAttr(q)}"
                  autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" role="searchbox">
           ${q ? `<button class="clear-btn" data-act="clear-q" aria-label="Clear">${icon('close')}</button>` : ''}
         </div>
@@ -733,7 +733,7 @@ export function SearchScreen(route) {
             controller = new AbortController();
             const remote = await searchRemote(value, controller.signal).catch(() => []);
             if (input.value.trim() !== value) return;
-            renderResults(local, remote, value, root);
+            renderResults(localSearch(value), remote, value, root);
           }, 400);
         }
       });
