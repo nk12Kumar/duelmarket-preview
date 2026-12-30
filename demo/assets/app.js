@@ -374,7 +374,8 @@ async function handle(act, el, e) {
         toast(res.reason || 'Could not add that card', { warn: true });
       } else {
         toast(`${res.name} added to cart`);
-        if (navigator.vibrate) navigator.vibrate(8);
+        // a blocked vibration logs an error in some browsers; only buzz on a real tap
+        if (navigator.vibrate && navigator.userActivation?.isActive) navigator.vibrate(8);
         pushCartAdd(offerId);
         render({ keepScroll: true });
       }
