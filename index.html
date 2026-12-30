@@ -116,6 +116,8 @@
   @media(max-width:880px){.split2{grid-template-columns:1fr}}
   table{width:100%;border-collapse:collapse;font-size:13.5px}
   th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th:last-child,td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text)}
+  th:last-child{color:var(--faint)}
   th{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:700}
   td b{font-weight:650}
   .scale{font-weight:750;color:var(--gold);font-size:12.5px;letter-spacing:.06em}
@@ -346,7 +348,7 @@
       <div>
         <table>
           <thead>
-            <tr><th>Condition</th><th>What it means</th><th>Price vs market</th></tr>
+            <tr><th>Condition</th><th>What it means</th><th>Of market</th></tr>
           </thead>
           <tbody>
             <tr><td><b>Near Mint</b> <span class="scale">NM</span></td><td>Looks pack-fresh, no visible wear</td><td>100 %</td></tr>
@@ -356,7 +358,7 @@
             <tr><td><b>Poor</b> <span class="scale">PO</span></td><td>Creases, heavy wear — binder filler</td><td>≈ 40 %</td></tr>
           </tbody>
         </table>
-        <p class="note">Plus, on every offer: the exact set code (e.g. LOB-EN005), the rarity, the edition
+        <p class="note">Plus, every offer shows the exact set code (e.g. LOB-EN005), the rarity, the edition
           (1st Edition / Unlimited / Limited), the language and how many copies are left.</p>
       </div>
       <div>
